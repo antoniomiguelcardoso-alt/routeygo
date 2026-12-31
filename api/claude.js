@@ -1,108 +1,94 @@
-module.exports = async function handler(req, res) {
-  res.setHeader("Access-Control-Allow-Credentials", "true");
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET,OPTIONS,POST");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+// RouteYGo AI proxy — Google Gemini.
+// Protections: CORS limited to own domains, per-IP rate limit (best effort,
+// in-memory per instance), prompt/token caps, clean errors, key in header.
+const ALLOWED_ORIGINS = new Set([
+  'https://routeygo.com',
+  'https://www.routeygo.com',
+  'https://routeygo.vercel.app',
+]);
+const MAX_PROMPT_CHARS = 12000;
+const MAX_TOKENS_CAP = 6000;
+const RATE_LIMIT = 20; // requests
+const RATE_WINDOW_MS = 10 * 60 * 1000; // per 10 minutes per IP
+const hits = new Map();
 
-  if (req.method === "OPTIONS") {
-    return res.status(200).end();
+function corsOrigin(req) {
+  const origin = req.headers.origin || '';
+  if (ALLOWED_ORIGINS.has(origin)) return origin;
+  if (/^https:\/\/routeygo-[a-z0-9-]+\.vercel\.app$/.test(origin)) return origin; // previews
+  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return origin;
+  return null;
+}
+
+function rateLimited(ip) {
+  const now = Date.now();
+  const arr = (hits.get(ip) || []).filter((t) => now - t < RATE_WINDOW_MS);
+  arr.push(now);
+  hits.set(ip, arr);
+  if (hits.size > 5000) hits.clear();
+  return arr.length > RATE_LIMIT;
+}
+
+export default async function handler(req, res) {
+  const origin = corsOrigin(req);
+  if (origin) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
   }
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
-  if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+  if (req.method === 'OPTIONS') return res.status(204).end();
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  if (req.headers.origin && !origin) return res.status(403).json({ error: 'Origin not allowed' });
+
+  const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
+  if (rateLimited(ip)) {
+    return res.status(429).json({ error: 'Demasiados pedidos. Espera uns minutos e tenta de novo.' });
   }
 
   const { prompt, maxTokens = 1000 } = req.body || {};
-
-  if (!prompt) {
-    return res.status(400).json({ error: "Missing prompt" });
+  if (!prompt || typeof prompt !== 'string') {
+    return res.status(400).json({ error: 'Missing prompt' });
   }
+  if (prompt.length > MAX_PROMPT_CHARS) {
+    return res.status(413).json({ error: 'Prompt demasiado longo' });
+  }
+  const tokens = Math.max(64, Math.min(MAX_TOKENS_CAP, Number(maxTokens) || 1000));
 
-  try {
-    const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return res.status(500).json({ error: 'Serviço de IA não configurado' });
 
-    if (!apiKey) {
-      return res.status(500).json({ error: "GEMINI_API_KEY not configured" });
-    }
-
-    // Modelos oficiais estáveis da Google
-    const modelCandidates = [
-      { name: "gemini-2.0-flash" },
-      { name: "gemini-1.5-flash" },
-      { name: "gemini-1.5-pro" }
-    ];
-    
-    const endpointOrder = ["generateContent"];
-    let finalText = "";
-    let lastError = null;
-    let lastStatus = 500;
-    let lastModel = null;
-    const attempts = [];
-
-    outer: for (const model of modelCandidates) {
-      for (const action of endpointOrder) {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model.name}:${action}?key=${apiKey}`;
-        
-        const body = {
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.7,
-            maxOutputTokens: maxTokens,
-          }
-        };
-
-        const response = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        });
-
-        const rawText = await response.text();
-        let data = null;
-        try {
-          data = rawText && (rawText.trim().startsWith("{") || rawText.trim().startsWith("[")) ? JSON.parse(rawText) : null;
-        } catch (parseError) {
-          data = null;
+  const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+  for (const model of models) {
+    try {
+      const r = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.7, maxOutputTokens: tokens },
+          }),
+        },
+      );
+      if (!r.ok) {
+        console.error(`Gemini ${model} HTTP ${r.status}`);
+        if (r.status === 429) {
+          return res.status(429).json({ error: 'Limite da IA atingido. Tenta daqui a pouco.' });
         }
-
-        const attempt = {
-          model: model.name,
-          action,
-          status: response.status,
-          body: rawText,
-        };
-        attempts.push(attempt);
-        console.log(`Model=${model.name} Action=${action} Status=${response.status}`);
-
-        if (response.ok) {
-          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-          if (text.trim()) {
-            finalText = text;
-            lastModel = `${model.name}:${action}`;
-            break outer;
-          }
-        }
-
-        lastStatus = response.status;
-        lastError = data?.error?.message || rawText || `HTTP ${response.status}`;
-        lastModel = `${model.name}:${action}`;
-
-        if (![403, 404, 429].includes(response.status)) {
-          continue;
-        }
+        continue;
       }
+      const data = await r.json();
+      const text = (data?.candidates?.[0]?.content?.parts || [])
+        .map((p) => p.text || '')
+        .join('')
+        .trim();
+      if (text) return res.status(200).json({ text, model });
+    } catch (e) {
+      console.error(`Gemini ${model} error: ${e.message}`);
     }
-
-    if (!finalText) {
-      return res.status(lastStatus || 500).json({
-        error: `No available Gemini model could be used. Last tried model: ${lastModel}. Response: ${lastError}`,
-        attempts,
-      });
-    }
-
-    return res.status(200).json({ text: finalText, model: lastModel });
-
-  } catch (error) {
-    return res.status(500).json({ error: error.message });
   }
-};
+  return res.status(502).json({ error: 'A IA não respondeu. Tenta de novo.' });
+}
