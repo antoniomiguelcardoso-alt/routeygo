@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { PARTNERS, partnerUrl, transportPartners, lodgingPartners } from "./partners.js";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -317,6 +317,55 @@ function PartnerButtons({keys,t,label,destination,origin}){
 }
 function AffiliateNote({t}){
   return <p style={{fontSize:"0.68rem",color:"#94a3b8",marginTop:"0.6rem"}}>{t.affiliateNote}</p>;
+}
+
+// Autocomplete de lugares — OpenStreetMap Nominatim (grátis, sem chave).
+// Texto livre continua válido; sugestões são opcionais.
+function PlaceInput({value,onChange,placeholder,autoFocus,onEnter,lang}){
+  const [sugs,setSugs]=useState([]);
+  const [open,setOpen]=useState(false);
+  const timer=useRef(null); const seq=useRef(0);
+  const search=(q)=>{
+    clearTimeout(timer.current);
+    if(q.trim().length<3){setSugs([]);setOpen(false);return;}
+    timer.current=setTimeout(async()=>{
+      const my=++seq.current;
+      try{
+        const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&accept-language=${lang||"pt"}&q=${encodeURIComponent(q)}`);
+        if(!r.ok)throw new Error(r.status);
+        const data=await r.json();
+        if(my!==seq.current)return;
+        const seen=new Set(); const list=[];
+        for(const d of data||[]){
+          const a=d.address||{};
+          const city=a.city||a.town||a.village||a.municipality||a.county||d.name;
+          const label=[city,a.state&&a.state!==city?a.state:null,a.country].filter(Boolean).join(", ");
+          if(label&&!seen.has(label)){seen.add(label);list.push(label);}
+        }
+        setSugs(list.slice(0,6)); setOpen(list.length>0);
+      }catch{ if(my===seq.current){setSugs([]);setOpen(false);} }
+    },350);
+  };
+  return(
+    <div style={{position:"relative"}}>
+      <input autoFocus={autoFocus} value={value} placeholder={placeholder} autoComplete="off"
+        onChange={e=>{onChange(e.target.value);search(e.target.value);}}
+        onFocus={e=>{e.target.style.borderColor="#0e9594";if(sugs.length)setOpen(true);}}
+        onBlur={e=>{e.target.style.borderColor="#e5e7eb";setTimeout(()=>setOpen(false),180);}}
+        onKeyDown={e=>{if(e.key==="Enter"){setOpen(false);onEnter&&onEnter();}if(e.key==="Escape")setOpen(false);}}
+        style={{width:"100%",padding:"0.82rem 1rem",borderRadius:"12px",border:"2px solid #e5e7eb",fontSize:"1rem",outline:"none",boxSizing:"border-box"}} />
+      {open&&sugs.length>0&&(
+        <div style={{position:"absolute",top:"calc(100% + 6px)",left:0,right:0,background:"#fff",border:"1.5px solid #e5e7eb",borderRadius:"12px",boxShadow:"0 12px 32px rgba(0,0,0,0.14)",zIndex:30,overflow:"hidden"}}>
+          {sugs.map((label,i)=>(
+            <button key={i} type="button" onMouseDown={e=>{e.preventDefault();onChange(label);setOpen(false);setSugs([]);}}
+              style={{display:"block",width:"100%",textAlign:"left",background:"#fff",border:"none",borderTop:i?"1px solid #f1f5f9":"none",padding:"0.7rem 1rem",fontSize:"0.92rem",color:"#1a1a2e",cursor:"pointer"}}>
+              📍 {label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 function TransportTab({data,t,destination,origin}){
@@ -902,9 +951,7 @@ export default function App(){
                 <div>
                   <h2 style={{fontWeight:700,fontSize:"1.2rem",color:navy,marginBottom:"0.25rem"}}>{t.dest}</h2>
                   <p style={{color:"#6b7280",fontSize:"0.85rem",marginBottom:"1rem"}}>{t.destSub}</p>
-                  <input autoFocus value={form.destination} onChange={e=>setForm(f=>({...f,destination:e.target.value}))} onKeyDown={e=>e.key==="Enter"&&canNext()&&setStep(2)} placeholder={t.destPlaceholder}
-                    style={{width:"100%",padding:"0.82rem 1rem",borderRadius:"12px",border:"2px solid #e5e7eb",fontSize:"1rem",outline:"none",boxSizing:"border-box"}}
-                    onFocus={e=>e.target.style.borderColor=green} onBlur={e=>e.target.style.borderColor="#e5e7eb"} />
+                  <PlaceInput autoFocus value={form.destination} onChange={v=>setForm(f=>({...f,destination:v}))} onEnter={()=>canNext()&&setStep(2)} placeholder={t.destPlaceholder} lang={lang} />
                   {form.destination.trim().length>1&&(
                     <div style={{marginTop:"1rem"}}>
                       <button onClick={fetchBestDates} disabled={datesLoading} style={{...btnGhost,fontSize:"0.82rem",display:"flex",alignItems:"center",gap:"0.4rem",opacity:datesLoading?0.6:1}}>
@@ -960,9 +1007,7 @@ export default function App(){
                 <div>
                   <h2 style={{fontWeight:700,fontSize:"1.2rem",color:navy,marginBottom:"0.25rem"}}>{t.origin}</h2>
                   <p style={{color:"#6b7280",fontSize:"0.85rem",marginBottom:"1rem"}}>{t.originSub}</p>
-                  <input autoFocus value={form.origin} onChange={e=>setForm(f=>({...f,origin:e.target.value}))} onKeyDown={e=>e.key==="Enter"&&setStep(3)} placeholder={t.originPlaceholder}
-                    style={{width:"100%",padding:"0.82rem 1rem",borderRadius:"12px",border:"2px solid #e5e7eb",fontSize:"1rem",outline:"none",boxSizing:"border-box"}}
-                    onFocus={e=>e.target.style.borderColor=green} onBlur={e=>e.target.style.borderColor="#e5e7eb"} />
+                  <PlaceInput autoFocus value={form.origin} onChange={v=>setForm(f=>({...f,origin:v}))} onEnter={()=>setStep(3)} placeholder={t.originPlaceholder} lang={lang} />
                   <p style={{fontSize:"0.78rem",color:"#9ca3af",marginTop:"0.5rem"}}>💡 Necessário para sugerir transportes e estimar custos de viagem</p>
                 </div>
               )}
