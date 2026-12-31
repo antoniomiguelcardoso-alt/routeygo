@@ -33,6 +33,7 @@ const T = {
     tabItinerary:"📋 Roteiro",tabTransport:"🚀 Transportes",tabAccom:"🏨 Alojamento",tabBudget:"💰 Orçamento",
     loadingTransport:"A pesquisar transportes...",loadingAccom:"A sugerir alojamento...",loadingBudget:"A calcular orçamento...",
     perPerson:"por pessoa",total:"Total estimado",low:"Mín.",high:"Máx.",
+    disclaimer:"⚠️ Sugestões geradas por IA: preços, horários e disponibilidade são estimativas e podem conter erros. Confirma sempre antes de reservar ou viajar.",heroTitle:"Para onde vais a seguir?",heroSub:"Diz a origem e o destino — nós traçamos o roteiro: o que visitar, como ir, onde dormir e onde comer.",
   },
   en:{
     appName:"RouteYGo",appSub:"Your personalised travel itinerary, powered by AI",
@@ -63,6 +64,7 @@ const T = {
     tabItinerary:"📋 Itinerary",tabTransport:"🚀 Transport",tabAccom:"🏨 Accommodation",tabBudget:"💰 Budget",
     loadingTransport:"Searching transport options...",loadingAccom:"Suggesting accommodation...",loadingBudget:"Calculating budget...",
     perPerson:"per person",total:"Estimated total",low:"Min.",high:"Max.",
+    disclaimer:"⚠️ AI-generated suggestions: prices, schedules and availability are estimates and may contain errors. Always confirm before booking or travelling.",heroTitle:"Where to next?",heroSub:"Tell us where from and where to — we map the itinerary: what to visit, how to get there, where to sleep and eat.",
   },
   es:{
     appName:"RouteYGo",appSub:"Tu itinerario de viaje personalizado con IA",
@@ -93,6 +95,7 @@ const T = {
     tabItinerary:"📋 Itinerario",tabTransport:"🚀 Transporte",tabAccom:"🏨 Alojamiento",tabBudget:"💰 Presupuesto",
     loadingTransport:"Buscando opciones de transporte...",loadingAccom:"Sugiriendo alojamiento...",loadingBudget:"Calculando presupuesto...",
     perPerson:"por persona",total:"Total estimado",low:"Mín.",high:"Máx.",
+    disclaimer:"⚠️ Sugerencias generadas por IA: precios, horarios y disponibilidad son estimaciones y pueden contener errores. Confirma siempre antes de reservar o viajar.",heroTitle:"¿A dónde vas ahora?",heroSub:"Dinos el origen y el destino: trazamos el itinerario, qué visitar, cómo ir, dónde dormir y comer.",
   },
   fr:{
     appName:"RouteYGo",appSub:"Ton itinéraire de voyage personnalisé par l'IA",
@@ -123,6 +126,7 @@ const T = {
     tabItinerary:"📋 Itinéraire",tabTransport:"🚀 Transport",tabAccom:"🏨 Hébergement",tabBudget:"💰 Budget",
     loadingTransport:"Recherche des options de transport...",loadingAccom:"Suggestions d'hébergement...",loadingBudget:"Calcul du budget...",
     perPerson:"par personne",total:"Total estimé",low:"Min.",high:"Max.",
+    disclaimer:"⚠️ Suggestions générées par IA : prix, horaires et disponibilités sont des estimations et peuvent contenir des erreurs. Confirme toujours avant de réserver ou de voyager.",heroTitle:"Quelle est ta prochaine destination ?",heroSub:"Dis-nous le départ et la destination — nous traçons l’itinéraire : quoi visiter, comment y aller, où dormir et manger.",
   },
 };
 
@@ -269,15 +273,20 @@ Replace all numbers with accurate values for ${form.destination} at ${budgetLabe
 }
 
 // ─── Renderers ────────────────────────────────────────────────────────────────
+function renderInline(text,keyPrefix){
+  // Safe **bold** parsing — never injects raw HTML (AI output is untrusted)
+  const parts=String(text).split(/\*\*(.+?)\*\*/g);
+  return parts.map((part,i)=>i%2===1?<strong key={keyPrefix+"-"+i} style={{color:"#0f2e2b"}}>{part}</strong>:part);
+}
 function renderMarkdown(text){
-  return text.split("\n").map((line,i)=>{
+  return String(text||"").split("\n").map((line,i)=>{
     if(line.startsWith("## ")||line.startsWith("### ")){
       const isH2=line.startsWith("## ");
-      return <h2 key={i} style={{color:isH2?"#1a1a2e":"#2d6a4f",fontSize:isH2?"1.05rem":"0.9rem",fontWeight:700,marginTop:isH2?"1.4rem":"0.9rem",marginBottom:"0.25rem",borderBottom:isH2?"2px solid #e8f4f0":"none",paddingBottom:isH2?"0.25rem":0}}>{line.replace(/^#{2,3} /,"")}</h2>;
+      return <h2 key={i} style={isH2?{color:"#0b3b39",fontSize:"1.02rem",fontWeight:800,marginTop:"1.3rem",marginBottom:"0.55rem",background:"linear-gradient(90deg,#e6f4f1,transparent)",borderLeft:"4px solid #0e9594",borderRadius:"8px",padding:"0.5rem 0.7rem"}:{color:"#0e7c7b",fontSize:"0.92rem",fontWeight:700,marginTop:"0.9rem",marginBottom:"0.25rem"}}>{renderInline(line.replace(/^#{2,3} /,""),i)}</h2>;
     }
-    if(line.match(/^[-•*] /))return <li key={i} style={{marginBottom:"0.25rem",lineHeight:1.6,color:"#374151",fontSize:"0.88rem"}} dangerouslySetInnerHTML={{__html:line.replace(/^[-•*] /,"").replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>")}} />;
+    if(line.match(/^[-•*] /))return <li key={i} style={{marginBottom:"0.3rem",lineHeight:1.65,color:"#334155",fontSize:"0.9rem",marginLeft:"1.1rem"}}>{renderInline(line.replace(/^[-•*] /,""),i)}</li>;
     if(line.trim()==="")return <div key={i} style={{height:"0.3rem"}} />;
-    return <p key={i} style={{lineHeight:1.65,color:"#374151",marginBottom:"0.1rem",fontSize:"0.88rem"}} dangerouslySetInnerHTML={{__html:line.replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>")}} />;
+    return <p key={i} style={{lineHeight:1.7,color:"#334155",marginBottom:"0.15rem",fontSize:"0.9rem"}}>{renderInline(line,i)}</p>;
   });
 }
 
@@ -288,8 +297,8 @@ function TransportTab({data,t}){
     <div>
       <div style={{display:"flex",flexDirection:"column",gap:"0.55rem",marginBottom:"1.2rem"}}>
         {(data.options||[]).map((opt,i)=>(
-          <div key={i} style={{border:`2px solid ${opt.recommended?"#86efac":"#e5e7eb"}`,borderRadius:"12px",padding:"0.9rem 1rem",background:opt.recommended?"#f0fdf4":"#fff",position:"relative"}}>
-            {opt.recommended&&<span style={{position:"absolute",top:"8px",right:"10px",background:"#16a34a",color:"#fff",borderRadius:"99px",fontSize:"0.68rem",padding:"2px 8px",fontWeight:700}}>★ Recomendado</span>}
+          <div key={i} style={{border:`2px solid ${opt.recommended?"#5eead4":"#e5e7eb"}`,borderRadius:"12px",padding:"0.9rem 1rem",background:opt.recommended?"#e6f4f1":"#fff",position:"relative"}}>
+            {opt.recommended&&<span style={{position:"absolute",top:"8px",right:"10px",background:"#0e7c7b",color:"#fff",borderRadius:"99px",fontSize:"0.68rem",padding:"2px 8px",fontWeight:700}}>★ Recomendado</span>}
             <div style={{display:"flex",alignItems:"center",gap:"0.6rem",marginBottom:"0.4rem"}}>
               <span style={{fontSize:"1.4rem"}}>{opt.icon}</span>
               <div>
@@ -297,13 +306,13 @@ function TransportTab({data,t}){
                 <div style={{fontSize:"0.75rem",color:"#6b7280"}}>{opt.duration} · {opt.frequency}</div>
               </div>
               <div style={{marginLeft:"auto",textAlign:"right"}}>
-                <div style={{fontWeight:700,fontSize:"0.88rem",color:"#2d6a4f"}}>{opt.priceRange}</div>
+                <div style={{fontWeight:700,fontSize:"0.88rem",color:"#0e7c7b"}}>{opt.priceRange}</div>
                 <div style={{fontSize:"0.7rem",color:"#9ca3af"}}>{t.perPerson}</div>
               </div>
             </div>
             <div style={{display:"flex",gap:"0.8rem",marginBottom:"0.4rem"}}>
               <div style={{flex:1}}>
-                <div style={{fontSize:"0.7rem",color:"#16a34a",fontWeight:600,marginBottom:"1px"}}>✓ {opt.pros}</div>
+                <div style={{fontSize:"0.7rem",color:"#0e7c7b",fontWeight:600,marginBottom:"1px"}}>✓ {opt.pros}</div>
                 <div style={{fontSize:"0.7rem",color:"#dc2626",fontWeight:600}}>✗ {opt.cons}</div>
               </div>
             </div>
@@ -330,8 +339,8 @@ function AccomTab({data,t}){
           <div style={{fontSize:"0.78rem",fontWeight:700,color:"#6b7280",marginBottom:"0.4rem",textTransform:"uppercase",letterSpacing:"0.05em"}}>📍 Melhores Bairros</div>
           <div style={{display:"flex",gap:"0.4rem",flexWrap:"wrap"}}>
             {data.neighborhoods.map((n,i)=>(
-              <div key={i} style={{background:"#f0fdf4",border:"1.5px solid #86efac",borderRadius:"10px",padding:"0.5rem 0.8rem",flex:"1",minWidth:"120px"}}>
-                <div style={{fontWeight:700,fontSize:"0.82rem",color:"#166534"}}>{n.name}</div>
+              <div key={i} style={{background:"#e6f4f1",border:"1.5px solid #86efac",borderRadius:"10px",padding:"0.5rem 0.8rem",flex:"1",minWidth:"120px"}}>
+                <div style={{fontWeight:700,fontSize:"0.82rem",color:"#0b3b39"}}>{n.name}</div>
                 <div style={{fontSize:"0.72rem",color:"#374151",marginTop:"2px"}}>{n.vibe}</div>
               </div>
             ))}
@@ -340,8 +349,8 @@ function AccomTab({data,t}){
       )}
       <div style={{display:"flex",flexDirection:"column",gap:"0.55rem"}}>
         {(data.options||[]).map((opt,i)=>(
-          <div key={i} style={{border:`2px solid ${opt.recommended?"#86efac":"#e5e7eb"}`,borderRadius:"12px",padding:"0.9rem 1rem",background:opt.recommended?"#f0fdf4":"#fff",position:"relative"}}>
-            {opt.recommended&&<span style={{position:"absolute",top:"8px",right:"10px",background:"#16a34a",color:"#fff",borderRadius:"99px",fontSize:"0.68rem",padding:"2px 8px",fontWeight:700}}>★ Top Pick</span>}
+          <div key={i} style={{border:`2px solid ${opt.recommended?"#5eead4":"#e5e7eb"}`,borderRadius:"12px",padding:"0.9rem 1rem",background:opt.recommended?"#e6f4f1":"#fff",position:"relative"}}>
+            {opt.recommended&&<span style={{position:"absolute",top:"8px",right:"10px",background:"#0e7c7b",color:"#fff",borderRadius:"99px",fontSize:"0.68rem",padding:"2px 8px",fontWeight:700}}>★ Top Pick</span>}
             <div style={{display:"flex",alignItems:"flex-start",gap:"0.6rem",marginBottom:"0.35rem"}}>
               <span style={{fontSize:"1.3rem"}}>{opt.icon}</span>
               <div style={{flex:1}}>
@@ -349,7 +358,7 @@ function AccomTab({data,t}){
                 <div style={{fontSize:"0.74rem",color:"#6b7280"}}>📍 {opt.neighborhood}{opt.stars?` · ${"★".repeat(opt.stars)}`:""}</div>
               </div>
               <div style={{textAlign:"right"}}>
-                <div style={{fontWeight:700,fontSize:"0.88rem",color:"#2d6a4f"}}>{opt.pricePerNight}</div>
+                <div style={{fontWeight:700,fontSize:"0.88rem",color:"#0e7c7b"}}>{opt.pricePerNight}</div>
                 <div style={{fontSize:"0.68rem",color:"#9ca3af"}}>/noite</div>
               </div>
             </div>
@@ -373,7 +382,7 @@ function BudgetTab({data,t,days}){
   return(
     <div>
       {/* Total banner */}
-      <div style={{background:"linear-gradient(135deg,#2d6a4f,#40916c)",borderRadius:"14px",padding:"1rem 1.2rem",marginBottom:"1.1rem",color:"#fff",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+      <div style={{background:"linear-gradient(135deg,#0b3b39,#0e9594)",borderRadius:"14px",padding:"1rem 1.2rem",marginBottom:"1.1rem",color:"#fff",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
         <div>
           <div style={{fontSize:"0.75rem",opacity:0.8,marginBottom:"2px"}}>{t.total} · {days} {days===1?t.day:t.days2} · 1 {t.perPerson}</div>
           <div style={{fontSize:"1.5rem",fontWeight:800}}>{cur}{totalLow} – {cur}{totalHigh}</div>
@@ -391,7 +400,7 @@ function BudgetTab({data,t,days}){
               <span style={{fontSize:"0.82rem",fontWeight:600,color:"#1a1a2e"}}>{cur}{c.lowPerDay}–{cur}{c.highPerDay}</span>
             </div>
             <div style={{background:"#f1f5f9",borderRadius:"99px",height:"6px",overflow:"hidden"}}>
-              <div style={{width:`${(c.highPerDay/maxBar)*100}%`,background:"linear-gradient(90deg,#40916c,#74c69d)",height:"100%",borderRadius:"99px"}} />
+              <div style={{width:`${(c.highPerDay/maxBar)*100}%`,background:"linear-gradient(90deg,#0e9594,#f59e0b)",height:"100%",borderRadius:"99px"}} />
             </div>
             <div style={{fontSize:"0.7rem",color:"#9ca3af",marginTop:"2px"}}>{c.note}</div>
           </div>
@@ -423,6 +432,22 @@ function BudgetTab({data,t,days}){
       )}
     </div>
   );
+}
+
+function Logo({size=38}){
+  return(
+    <svg width={size} height={size} viewBox="0 0 64 64" role="img" aria-label="RouteYGo" style={{flexShrink:0,filter:"drop-shadow(0 4px 10px rgba(0,0,0,0.25))"}}>
+      <defs><linearGradient id="ryg-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#14b8a6"/><stop offset="1" stopColor="#f59e0b"/></linearGradient></defs>
+      <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#ryg-g)"/>
+      <path d="M14 46 C24 46 24 30 34 28 C42 26 44 20 50 16" fill="none" stroke="#fff" strokeWidth="3.5" strokeDasharray="1 7" strokeLinecap="round"/>
+      <circle cx="14" cy="46" r="4.5" fill="#fff"/>
+      <path d="M50 8c5 0 8 3.4 8 7.6C58 21 50 28 50 28S42 21 42 15.6C42 11.4 45 8 50 8z" fill="#fff"/>
+      <circle cx="50" cy="15.5" r="3" fill="#0e9594"/>
+    </svg>
+  );
+}
+function Disclaimer({t}){
+  return <p style={{fontSize:"0.72rem",lineHeight:1.55,color:"#64748b",background:"#fffbeb",border:"1px solid #fde68a",borderRadius:"10px",padding:"0.55rem 0.75rem",marginTop:"1rem"}}>{t.disclaimer}</p>;
 }
 
 // ─── Main App ─────────────────────────────────────────────────────────────────
@@ -458,7 +483,7 @@ export default function App(){
   const tBudgets=BUDGETS[lang];
   const tPaces=PACES[lang];
   const selectedMonthsLabel = travelMonth.length>0 ? travelMonth.map(i=>MONTHS[lang][i-1]).join(", ") : "";
-  const green="#40916c",darkGreen="#2d6a4f",navy="#1a1a2e";
+  const green="#0e9594",darkGreen="#0b3b39",navy="#0f2e2b";
   const STORAGE_KEY = "saved_itineraries";
 
   useEffect(()=>{(async()=>{try{
@@ -479,9 +504,9 @@ export default function App(){
       }
     }catch{} };
 
-  const saveItinerary=async(text)=>{
-    const entry={id:Date.now(),destination:form.destination,days:form.days,styles:form.styles,lang,date:new Date().toLocaleDateString(),text};
-    const updated=[entry,...saved].slice(0,10);setSaved(updated);await persistSaved(updated);
+  const saveItinerary=async(payload)=>{
+    const entry={id:Date.now(),destination:form.destination,origin:form.origin,days:form.days,styles:form.styles,budget:form.budget,pace:form.pace,notes:form.notes,lang,date:new Date().toLocaleDateString(),text:payload.text||"",transport:payload.transport||null,accom:payload.accom||null,budgetData:payload.budgetData||null};
+    setSaved(prev=>{const updated=[entry,...prev].slice(0,10);persistSaved(updated);return updated;});
   };
   const deleteSaved=async(id)=>{const updated=saved.filter(s=>s.id!==id);setSaved(updated);if(viewingSaved?.id===id)setViewingSaved(null);await persistSaved(updated);};
 
@@ -586,10 +611,10 @@ export default function App(){
 
     try{
       // 1. Itinerary
+      let itineraryText="";
       if(sections.itinerary){
-        const text=await callClaude(buildItineraryPrompt(form,lang),Math.min(6000,600+Number(form.days||3)*450));
-        setItinerary(text);
-        await saveItinerary(text);
+        itineraryText=await callClaude(buildItineraryPrompt(form,lang),Math.min(6000,600+Number(form.days||3)*450));
+        setItinerary(itineraryText);
       }
       clearInterval(msgInterval);setLoadingMsg("");
       setLoading(false);
@@ -604,16 +629,20 @@ export default function App(){
         sections.budget&&{key:"budget",fn:()=>callClaude(buildBudgetPrompt({...form,travelMonths:travelMonth},lang),1200),set:setBudgetData},
       ].filter(Boolean);
 
+      const collected={};
       for(const ex of extras){
         setLoadingExtra(e=>({...e,[ex.key]:true}));
         await delay(2000);
         try{
           const r=await ex.fn();
           const parsed=safeParseJSON(r);
+          collected[ex.key]=parsed||null;
           ex.set(parsed||(r?{_raw:r.slice(0,600)}:null));
-        }catch(e){ex.set({_error:e.message});}
+        }catch(e){collected[ex.key]=null;ex.set({_error:e.message});}
         setLoadingExtra(e=>({...e,[ex.key]:false}));
       }
+      // Save the complete trip (itinerary + transport + lodging + budget)
+      await saveItinerary({text:itineraryText,transport:collected.transport||null,accom:collected.accom||null,budgetData:collected.budget||null});
 
     }catch(err){
       clearInterval(msgInterval);setLoadingMsg("");
@@ -659,7 +688,7 @@ export default function App(){
 
   const btnPrimary=(disabled)=>({padding:"0.75rem 1.5rem",borderRadius:"10px",border:"none",background:disabled?"#e5e7eb":`linear-gradient(135deg,${darkGreen},${green})`,color:disabled?"#9ca3af":"#fff",fontWeight:600,fontSize:"0.9rem",cursor:disabled?"not-allowed":"pointer"});
   const btnGhost={padding:"0.6rem 1rem",borderRadius:"10px",border:"1.5px solid #e5e7eb",background:"#fff",color:"#374151",fontSize:"0.85rem",cursor:"pointer",fontWeight:500};
-  const optionCard=(selected)=>({padding:"0.85rem 1rem",borderRadius:"12px",border:`2px solid ${selected?green:"#e5e7eb"}`,background:selected?"#f0fdf4":"#fff",cursor:"pointer",textAlign:"left",transition:"all 0.18s"});
+  const optionCard=(selected)=>({padding:"0.85rem 1rem",borderRadius:"12px",border:`2px solid ${selected?green:"#e5e7eb"}`,background:selected?"#e6f4f1":"#fff",cursor:"pointer",textAlign:"left",transition:"all 0.18s"});
   const TOTAL_STEPS=8;
   const progressStep=step===0?0:step-1;
 
@@ -671,18 +700,18 @@ export default function App(){
   ];
 
   return(
-    <div style={{minHeight:"100vh",background:"linear-gradient(135deg,#0f3460 0%,#16213e 50%,#0f3460 100%)",fontFamily:"'Segoe UI',system-ui,sans-serif",display:"flex",alignItems:"center",justifyContent:"center",padding:"1.5rem"}}>
-      <style>{`@keyframes spin{to{transform:rotate(360deg)}} ::-webkit-scrollbar{width:4px} ::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:99px} @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}`}</style>
+    <div className="ryg-shell" style={{minHeight:"100dvh",background:"radial-gradient(900px 500px at 15% -10%,rgba(20,184,166,0.45),transparent 60%),radial-gradient(800px 480px at 110% 110%,rgba(245,158,11,0.35),transparent 55%),linear-gradient(160deg,#062a2a 0%,#0b3b39 55%,#082f3a 100%)",fontFamily:"Inter,'Segoe UI',system-ui,-apple-system,sans-serif",display:"flex",alignItems:"flex-start",justifyContent:"center",padding:"1.25rem 1rem 2rem"}}>
+      <style>{`@keyframes spin{to{transform:rotate(360deg)}} ::-webkit-scrollbar{width:4px} ::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:99px} @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}} @keyframes ryg-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}} button{transition:transform .15s ease,box-shadow .15s ease,background .15s ease,border-color .15s ease} button:hover:not(:disabled){transform:translateY(-1px)} button:active:not(:disabled){transform:translateY(0)} input,textarea{transition:border-color .15s ease,box-shadow .15s ease} input:focus,textarea:focus{box-shadow:0 0 0 4px rgba(14,149,148,0.15)} .ryg-card{animation:ryg-in .35s ease both} .ryg-body{padding:1.5rem 1.8rem 1.8rem} @media(max-width:640px){.ryg-shell{padding:0.6rem 0.5rem 1.2rem!important}.ryg-body{padding:1.1rem 1rem 1.4rem}.ryg-hero h1{font-size:1.55rem!important}}`}</style>
 
-      <div style={{background:"#fff",borderRadius:"24px",width:"100%",maxWidth:"560px",overflow:"hidden",boxShadow:"0 32px 80px rgba(0,0,0,0.4)"}}>
+      <div className="ryg-card" style={{background:"#fff",borderRadius:"28px",width:"100%",maxWidth:"620px",overflow:"hidden",boxShadow:"0 32px 80px rgba(0,0,0,0.45)",border:"1px solid rgba(255,255,255,0.25)"}}>
 
         {/* Header */}
-        <div style={{background:`linear-gradient(135deg,${darkGreen},${green})`,padding:"1.5rem 1.8rem 1.1rem",color:"#fff"}}>
+        <div style={{background:"linear-gradient(120deg,#062a2a,#0b3b39 45%,#0e7c7b)",padding:"1.3rem 1.6rem 1.1rem",color:"#fff"}}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start"}}>
             <div>
-              <div style={{display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.15rem"}}>
-                <span style={{fontSize:"1.4rem"}}>✈️</span>
-                <span style={{fontWeight:800,fontSize:"1.1rem",letterSpacing:"-0.02em"}}>{t.appName}</span>
+              <div style={{display:"flex",alignItems:"center",gap:"0.65rem",marginBottom:"0.3rem"}}>
+                <Logo size={40}/>
+                <span style={{fontWeight:800,fontSize:"1.35rem",letterSpacing:"-0.03em"}}>Route<span style={{color:"#fbbf24"}}>Y</span>Go</span>
               </div>
               <p style={{opacity:0.8,fontSize:"0.78rem",margin:0}}>{t.appSub}</p>
             </div>
@@ -711,7 +740,7 @@ export default function App(){
         </div>
 
         {/* Body */}
-        <div style={{padding:"1.5rem 1.8rem"}}>
+        <div className="ryg-body">
 
           {/* SAVED TAB */}
           {tab==="saved"&&!viewingSaved&&(
@@ -749,7 +778,13 @@ export default function App(){
                 <button onClick={()=>copyText(viewingSaved.text)} style={{...btnGhost,fontSize:"0.78rem"}}>{copyState==="copied"?t.copied:t.copy}</button>
                 <button onClick={()=>shareText(viewingSaved.text,viewingSaved.destination)} style={{...btnGhost,fontSize:"0.78rem"}}>{copyState==="shared"?t.shareOk:t.share}</button>
               </div>
-              <div style={{maxHeight:"52vh",overflowY:"auto"}}>{renderMarkdown(viewingSaved.text)}</div>
+              <div style={{maxHeight:"56vh",overflowY:"auto",paddingRight:"2px"}}>
+                {viewingSaved.text?renderMarkdown(viewingSaved.text):null}
+                {viewingSaved.transport&&<><h3 style={{color:navy,margin:"1.2rem 0 0.6rem",fontSize:"0.95rem"}}>{t.tabTransport}</h3><TransportTab data={viewingSaved.transport} t={t}/></>}
+                {viewingSaved.accom&&<><h3 style={{color:navy,margin:"1.2rem 0 0.6rem",fontSize:"0.95rem"}}>{t.tabAccom}</h3><AccomTab data={viewingSaved.accom} t={t}/></>}
+                {viewingSaved.budgetData&&<><h3 style={{color:navy,margin:"1.2rem 0 0.6rem",fontSize:"0.95rem"}}>{t.tabBudget}</h3><BudgetTab data={viewingSaved.budgetData} t={t} days={viewingSaved.days}/></>}
+                <Disclaimer t={T[viewingSaved.lang]||t}/>
+              </div>
             </div>
           )}
 
@@ -759,7 +794,14 @@ export default function App(){
               {/* STEP 0 — Mode */}
               {step===0&&(
                 <div>
-                  <h2 style={{fontWeight:700,fontSize:"1.2rem",color:navy,marginBottom:"1.1rem"}}>{t.modeTitle}</h2>
+                  <div className="ryg-hero" style={{marginBottom:"1.2rem"}}>
+                    <h1 style={{fontWeight:800,fontSize:"1.9rem",lineHeight:1.12,letterSpacing:"-0.03em",color:navy,margin:"0 0 0.45rem"}}>{t.heroTitle}</h1>
+                    <p style={{color:"#64748b",fontSize:"0.92rem",lineHeight:1.6,margin:0}}>{t.heroSub}</p>
+                    <div style={{display:"flex",flexWrap:"wrap",gap:"5px",marginTop:"0.8rem"}}>
+                      {[t.tabItinerary,t.tabTransport,t.tabAccom,t.tabBudget].map((c,i)=><span key={i} style={{background:"#e6f4f1",color:"#0b3b39",borderRadius:"99px",padding:"3px 10px",fontSize:"0.72rem",fontWeight:600}}>{c}</span>)}
+                    </div>
+                  </div>
+                  <h2 style={{fontWeight:700,fontSize:"1.05rem",color:navy,marginBottom:"0.9rem"}}>{t.modeTitle}</h2>
 
                   {/* Month picker */}
                   <div style={{marginBottom:"1.1rem"}}>
@@ -767,7 +809,7 @@ export default function App(){
                     <div style={{display:"flex",flexWrap:"wrap",gap:"5px"}}>
                       {(MONTHS[lang]||MONTHS.pt).map((m,i)=>{
                         const sel=travelMonth.includes(i+1);
-                        return <button key={i} onClick={()=>setTravelMonth(prev=>sel?prev.filter(x=>x!==i+1):[...prev,i+1])} style={{padding:"4px 10px",borderRadius:"8px",border:`1.5px solid ${sel?green:"#e5e7eb"}`,background:sel?"#f0fdf4":"#fff",fontSize:"0.78rem",fontWeight:sel?700:400,color:sel?darkGreen:"#374151",cursor:"pointer"}}>{m}</button>;
+                        return <button key={i} onClick={()=>setTravelMonth(prev=>sel?prev.filter(x=>x!==i+1):[...prev,i+1])} style={{padding:"4px 10px",borderRadius:"8px",border:`1.5px solid ${sel?green:"#e5e7eb"}`,background:sel?"#e6f4f1":"#fff",fontSize:"0.78rem",fontWeight:sel?700:400,color:sel?darkGreen:"#374151",cursor:"pointer"}}>{m}</button>;
                       })}
                     </div>
                   </div>
@@ -779,7 +821,7 @@ export default function App(){
                       {[{id:"itinerary",icon:"📋",label:t.tabItinerary},{id:"transport",icon:"🚀",label:t.tabTransport},{id:"accom",icon:"🏨",label:t.tabAccom},{id:"budget",icon:"💰",label:t.tabBudget}].map(s=>{
                         const sel=sections[s.id];
                         const isLast=sel&&Object.values(sections).filter(Boolean).length===1;
-                        return <button key={s.id} onClick={()=>{if(isLast)return;setSections(prev=>({...prev,[s.id]:!prev[s.id]}));}} style={{padding:"6px 10px",borderRadius:"8px",border:`1.5px solid ${sel?green:"#e5e7eb"}`,background:sel?"#f0fdf4":"#fff",fontSize:"0.78rem",fontWeight:sel?700:400,color:sel?darkGreen:"#374151",cursor:isLast?"not-allowed":"pointer",display:"flex",alignItems:"center",gap:"5px",opacity:isLast?0.6:1}}><span>{s.icon}</span>{s.label}</button>;
+                        return <button key={s.id} onClick={()=>{if(isLast)return;setSections(prev=>({...prev,[s.id]:!prev[s.id]}));}} style={{padding:"6px 10px",borderRadius:"8px",border:`1.5px solid ${sel?green:"#e5e7eb"}`,background:sel?"#e6f4f1":"#fff",fontSize:"0.78rem",fontWeight:sel?700:400,color:sel?darkGreen:"#374151",cursor:isLast?"not-allowed":"pointer",display:"flex",alignItems:"center",gap:"5px",opacity:isLast?0.6:1}}><span>{s.icon}</span>{s.label}</button>;
                       })}
                     </div>
                   </div>
@@ -795,6 +837,7 @@ export default function App(){
                       </button>
                     ))}
                   </div>
+                  <Disclaimer t={t}/>
                 </div>
               )}
 
@@ -814,7 +857,7 @@ export default function App(){
                         {datesLoading?<><span style={{display:"inline-block",width:"12px",height:"12px",border:"2px solid #cbd5e1",borderTopColor:green,borderRadius:"50%",animation:"spin 0.7s linear infinite"}} />{t.suggestDatesLoading}</>:t.suggestDates}
                       </button>
                       {datesText&&(
-                        <div style={{marginTop:"0.7rem",background:"#f0fdf4",border:"1.5px solid #bbf7d0",borderRadius:"10px",padding:"0.8rem 1rem"}}>
+                        <div style={{marginTop:"0.7rem",background:"#e6f4f1",border:"1.5px solid #bbf7d0",borderRadius:"10px",padding:"0.8rem 1rem"}}>
                           <div style={{fontSize:"0.78rem",fontWeight:700,color:darkGreen,marginBottom:"0.3rem"}}>🗓️ {t.bestDates}</div>
                           <div style={{fontSize:"0.82rem",color:"#374151",lineHeight:1.6}}>{datesText}</div>
                         </div>
@@ -878,7 +921,7 @@ export default function App(){
                   <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:"1.2rem"}}>
                     <button onClick={()=>setForm(f=>({...f,days:Math.max(1,f.days-1)}))} style={{width:"44px",height:"44px",borderRadius:"50%",border:"2px solid #e5e7eb",background:"#f9fafb",fontSize:"1.3rem",cursor:"pointer"}}>−</button>
                     <span style={{fontSize:"3rem",fontWeight:800,color:navy,minWidth:"70px",textAlign:"center"}}>{form.days||0}</span>
-                    <button onClick={()=>setForm(f=>({...f,days:Math.min(30,f.days+1)}))} style={{width:"44px",height:"44px",borderRadius:"50%",border:`2px solid ${green}`,background:"#f0fdf4",fontSize:"1.3rem",cursor:"pointer",color:green}}>+</button>
+                    <button onClick={()=>setForm(f=>({...f,days:Math.min(30,f.days+1)}))} style={{width:"44px",height:"44px",borderRadius:"50%",border:`2px solid ${green}`,background:"#e6f4f1",fontSize:"1.3rem",cursor:"pointer",color:green}}>+</button>
                   </div>
                   <p style={{textAlign:"center",color:"#9ca3af",fontSize:"0.82rem",marginTop:"0.7rem"}}>{form.days===1?`1 ${t.day}`:`${form.days||0} ${t.days2}`}</p>
                 </div>
@@ -904,7 +947,7 @@ export default function App(){
                   {form.styles.length===0&&<p style={{fontSize:"0.78rem",color:"#f59e0b",marginTop:"0.5rem"}}>⚠️ {t.styleMin}</p>}
                   {form.styles.length>0&&(
                     <div style={{marginTop:"0.6rem",display:"flex",flexWrap:"wrap",gap:"4px"}}>
-                      {form.styles.map(id=>{const s=tStyles.find(x=>x.id===id);return s?<span key={id} style={{background:"#dcfce7",color:darkGreen,borderRadius:"99px",padding:"2px 10px",fontSize:"0.75rem",fontWeight:600}}>{s.label}</span>:null;})}
+                      {form.styles.map(id=>{const s=tStyles.find(x=>x.id===id);return s?<span key={id} style={{background:"#ccfbf1",color:darkGreen,borderRadius:"99px",padding:"2px 10px",fontSize:"0.75rem",fontWeight:600}}>{s.label}</span>:null;})}
                     </div>
                   )}
                 </div>
@@ -1052,6 +1095,7 @@ export default function App(){
                 </div>
               )}
 
+              {step===8&&<Disclaimer t={t}/>}
               {/* Navigation */}
               {step>0&&step<7&&!(step===1&&mode==="suggest")&&(
                 <div style={{display:"flex",justifyContent:"space-between",marginTop:"1.4rem"}}>
