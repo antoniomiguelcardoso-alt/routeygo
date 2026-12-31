@@ -15,7 +15,7 @@ const T = {
     suggestDestTitle:"Que tipo de viagem queres?",suggestDestSub:"Diz-me o que procuras e sugiro destinos",
     suggestDestPlaceholder:"ex: praia, cultura, gastronomia, aventura...",suggestDestLoading:"A pensar em destinos...",pickDest:"Escolhe um destino",
     origin:"De onde partes? 🛫",originSub:"Cidade ou país de origem",originPlaceholder:"ex: Lisboa, Portugal",
-    days:"Quantos dias? 📅",daysSub:"Entre 1 e 30 dias",day:"dia",days2:"dias",
+    days:"Quantos dias? 📅",daysSub:"Entre 1 e 20 dias",day:"dia",days2:"dias",
     style:"Qual é o teu estilo?",styleSub:"Escolhe um ou mais",styleMin:"Selecciona pelo menos um",
     budget:"Qual é o teu orçamento?",budgetSub:"Assim posso recomendar melhor",
     pace:"Qual é o teu ritmo?",paceSub:"Como preferes organizar os dias",
@@ -46,7 +46,7 @@ const T = {
     suggestDestTitle:"What kind of trip do you want?",suggestDestSub:"Tell me what you're after and I'll suggest destinations",
     suggestDestPlaceholder:"e.g. beach, culture, food, adventure...",suggestDestLoading:"Thinking of destinations...",pickDest:"Choose a destination",
     origin:"Where are you departing from? 🛫",originSub:"City or country of origin",originPlaceholder:"e.g. London, UK",
-    days:"How many days? 📅",daysSub:"Between 1 and 30 days",day:"day",days2:"days",
+    days:"How many days? 📅",daysSub:"Between 1 and 20 days",day:"day",days2:"days",
     style:"What's your travel style?",styleSub:"Pick one or more",styleMin:"Select at least one",
     budget:"What's your budget?",budgetSub:"So I can recommend better",
     pace:"What's your pace?",paceSub:"How do you like to organise your days",
@@ -77,7 +77,7 @@ const T = {
     suggestDestTitle:"¿Qué tipo de viaje quieres?",suggestDestSub:"Cuéntame qué buscas y te sugiero destinos",
     suggestDestPlaceholder:"ej: playa, cultura, gastronomía, aventura...",suggestDestLoading:"Pensando en destinos...",pickDest:"Elige un destino",
     origin:"¿De dónde sales? 🛫",originSub:"Ciudad o país de origen",originPlaceholder:"ej: Madrid, España",
-    days:"¿Cuántos días? 📅",daysSub:"Entre 1 y 30 días",day:"día",days2:"días",
+    days:"¿Cuántos días? 📅",daysSub:"Entre 1 y 20 días",day:"día",days2:"días",
     style:"¿Cuál es tu estilo?",styleSub:"Elige uno o más",styleMin:"Selecciona al menos uno",
     budget:"¿Cuál es tu presupuesto?",budgetSub:"Para poder recomendar mejor",
     pace:"¿Cuál es tu ritmo?",paceSub:"Cómo prefieres organizar tus días",
@@ -108,7 +108,7 @@ const T = {
     suggestDestTitle:"Quel type de voyage veux-tu ?",suggestDestSub:"Dis-moi ce que tu cherches",
     suggestDestPlaceholder:"ex : plage, culture, gastronomie, aventure...",suggestDestLoading:"Je réfléchis aux destinations...",pickDest:"Choisis une destination",
     origin:"D'où pars-tu ? 🛫",originSub:"Ville ou pays d'origine",originPlaceholder:"ex : Paris, France",
-    days:"Combien de jours ? 📅",daysSub:"Entre 1 et 30 jours",day:"jour",days2:"jours",
+    days:"Combien de jours ? 📅",daysSub:"Entre 1 et 20 jours",day:"jour",days2:"jours",
     style:"Quel est ton style ?",styleSub:"Choisis un ou plusieurs",styleMin:"Sélectionne au moins un",
     budget:"Quel est ton budget ?",budgetSub:"Pour mieux adapter les recommandations",
     pace:"Quel est ton rythme ?",paceSub:"Comment préfères-tu organiser tes journées",
@@ -220,6 +220,24 @@ async function callClaude(prompt, maxTokens=1000, mode="geral") {
   return d.text||"";
 }
 
+const RETRY_MSGS={
+  pt:"🌍 Grande viagem! Estamos a fazer o melhor plano, aguarda…",
+  en:"🌍 Big trip! We're building the best plan, please wait…",
+  es:"🌍 ¡Gran viaje! Estamos preparando el mejor plan, espera…",
+  fr:"🌍 Grand voyage ! Nous préparons le meilleur plan, patiente…",
+};
+async function callClaudeRetry(prompt,maxTokens,mode,onAttempt){
+  const factors=[1,0.7,0.45]; let lastErr;
+  for(let i=0;i<3;i++){
+    if(onAttempt)onAttempt(i+1);
+    try{
+      const extra=i===0?"":`\n\nIMPORTANT: previous attempt timed out. Be much more concise (about ${Math.round(factors[i]*100)}% of the length), summary per day, no repetition.`;
+      return await callClaude(prompt+extra,Math.max(600,Math.round(maxTokens*factors[i])),mode);
+    }catch(e){ lastErr=e; if(i<2)await new Promise(r=>setTimeout(r,1500)); }
+  }
+  throw lastErr||new Error("Algo correu mal. Tenta de novo daqui a pouco.");
+}
+
 function buildItineraryPrompt(form,lang){
   // inject travel month if set
   if(form.travelMonths&&form.travelMonths.length>0){
@@ -231,10 +249,10 @@ function buildItineraryPrompt(form,lang){
   const budgetLabel=budgets.find(b=>b.id===form.budget)?.label||form.budget;
   const paceLabel=paces.find(p=>p.id===form.pace)?.label||form.pace;
   const ps={
-    pt:`Cria um roteiro de viagem detalhado para ${form.destination} com ${form.days} dias. Estilos: ${styleLabels}. Orçamento: ${budgetLabel}. Ritmo: ${paceLabel}.${form.notes?` Notas: ${form.notes}.`:""}${form.bestDates?` Época: ${form.bestDates}.`:""} Para cada dia usa "## Dia X — [tema]". Lista 3-5 actividades com horário, nome, descrição (1-2 linhas) e dica. No fim de cada dia sugere onde comer (3 refeições). Termina com "💡 Dicas Gerais" (3-5 conselhos). Português europeu, nomes reais.`,
-    en:`Create a detailed itinerary for ${form.destination} for ${form.days} days. Styles: ${styleLabels}. Budget: ${budgetLabel}. Pace: ${paceLabel}.${form.notes?` Notes: ${form.notes}.`:""}${form.bestDates?` Season: ${form.bestDates}.`:""} For each day use "## Day X — [theme]". List 3-5 activities with time, name, description (1-2 lines) and tip. End each day with meal suggestions. Close with "💡 General Tips" (3-5 tips). Use real place names.`,
-    es:`Crea un itinerario de viaje detallado para ${form.destination} de ${form.days} días. Estilos: ${styleLabels}. Presupuesto: ${budgetLabel}. Ritmo: ${paceLabel}.${form.notes?` Notas: ${form.notes}.`:""}${form.bestDates?` Época: ${form.bestDates}.`:""} Para cada día "## Día X — [tema]". 3-5 actividades con horario, nombre, descripción y consejo. Al final del día 3 comidas. Cierra con "💡 Consejos Generales". Nombres reales.`,
-    fr:`Crée un itinéraire de voyage détaillé pour ${form.destination} de ${form.days} jours. Styles: ${styleLabels}. Budget: ${budgetLabel}. Rythme: ${paceLabel}.${form.notes?` Notes: ${form.notes}.`:""}${form.bestDates?` Saison: ${form.bestDates}.`:""} Pour chaque jour "## Jour X — [thème]". 3-5 activités avec horaire, nom, description et conseil. Fin de journée: 3 repas. Terminer par "💡 Conseils Généraux". Noms réels.`,
+    pt:`Cria um roteiro de viagem detalhado para ${form.destination} com ${form.days} dias. Estilos: ${styleLabels}. Orçamento: ${budgetLabel}. Ritmo: ${paceLabel}.${form.notes?` Notas: ${form.notes}.`:""}${form.bestDates?` Época: ${form.bestDates}.`:""} Para cada dia usa "## Dia X — [local de partida do dia] → [local de chegada do dia]". Lista 3-5 actividades com horário, nome, descrição (1-2 linhas) e dica. No fim de cada dia sugere onde comer (3 refeições). Termina com "💡 Dicas Gerais" (3-5 conselhos). Português europeu, nomes reais.`,
+    en:`Create a detailed itinerary for ${form.destination} for ${form.days} days. Styles: ${styleLabels}. Budget: ${budgetLabel}. Pace: ${paceLabel}.${form.notes?` Notes: ${form.notes}.`:""}${form.bestDates?` Season: ${form.bestDates}.`:""} For each day use "## Day X — [day start place] → [day end place]". List 3-5 activities with time, name, description (1-2 lines) and tip. End each day with meal suggestions. Close with "💡 General Tips" (3-5 tips). Use real place names.`,
+    es:`Crea un itinerario de viaje detallado para ${form.destination} de ${form.days} días. Estilos: ${styleLabels}. Presupuesto: ${budgetLabel}. Ritmo: ${paceLabel}.${form.notes?` Notas: ${form.notes}.`:""}${form.bestDates?` Época: ${form.bestDates}.`:""} Para cada día "## Día X — [salida del día] → [llegada del día]". 3-5 actividades con horario, nombre, descripción y consejo. Al final del día 3 comidas. Cierra con "💡 Consejos Generales". Nombres reales.`,
+    fr:`Crée un itinéraire de voyage détaillé pour ${form.destination} de ${form.days} jours. Styles: ${styleLabels}. Budget: ${budgetLabel}. Rythme: ${paceLabel}.${form.notes?` Notes: ${form.notes}.`:""}${form.bestDates?` Saison: ${form.bestDates}.`:""} Pour chaque jour "## Jour X — [départ du jour] → [arrivée du jour]". 3-5 activités avec horaire, nom, description et conseil. Fin de journée: 3 repas. Terminer par "💡 Conseils Généraux". Noms réels.`,
   };
   const moto={
     pt:` MODO MOTO (viagem de mota própria): roteiro pensado para motards. Prioriza estradas panorâmicas e de curvas (estradas nacionais/regionais com nome/número reais), evita autoestradas salvo troços de ligação inevitáveis (assinala-os). Distância diária realista 250-350 km (menos em montanha), indica km e tempo de condução de cada dia e de cada troço. Paragens a cada 90-120 min (café, miradouro, combustível — indica onde abastecer). Refeições em sítios com estacionamento fácil/seguro para motas. Avisos de piso, gravilha, vento, altitude e clima típico da época. Termina com secção "🏍️ Dicas Moto" (bagagem, equipamento, documentos, manutenção rápida).`,
@@ -288,11 +306,41 @@ function renderInline(text,keyPrefix){
   const parts=String(text).split(/\*\*(.+?)\*\*/g);
   return parts.map((part,i)=>i%2===1?<strong key={keyPrefix+"-"+i} style={{color:"#0f2e2b"}}>{part}</strong>:part);
 }
-function renderMarkdown(text){
+function DayMapButtons({from,to}){
+  const dest=(to||"").trim(); if(!dest)return null;
+  const origin=(from||"").trim();
+  const gmaps=origin?`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(dest)}&travelmode=driving`
+                     :`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(dest)}`;
+  const waze=`https://waze.com/ul?q=${encodeURIComponent(dest)}&navigate=yes`;
+  const btn={display:"inline-flex",alignItems:"center",gap:"0.3rem",textDecoration:"none",fontSize:"0.76rem",fontWeight:700,borderRadius:"99px",padding:"0.4rem 0.8rem",background:"#fff",color:"#0e7c7b",border:"1.5px solid #99e5e3"};
+  return(
+    <div style={{display:"flex",gap:"0.45rem",flexWrap:"wrap",margin:"0.2rem 0 0.6rem"}}>
+      <a href={gmaps} target="_blank" rel="noopener noreferrer" style={btn}>🗺️ Google Maps</a>
+      <a href={waze} target="_blank" rel="noopener noreferrer" style={btn}>🧭 Waze</a>
+    </div>
+  );
+}
+function parseDayRoute(heading,ctx){
+  const clean=heading.replace(/\*\*/g,"").trim();
+  const m=clean.match(/(?:Dia|Day|Día|Jour)\s*\d+\s*[—:\-]\s*(.+)$/i);
+  const rest=m?m[1]:clean;
+  const parts=rest.split(/→|->|›/).map(x=>x.replace(/\(.*?\)/g,"").trim()).filter(Boolean);
+  if(parts.length>=2)return{from:parts[0],to:parts[parts.length-1]};
+  return{from:ctx?.origin||"",to:ctx?.destination||""};
+}
+function renderMarkdown(text,ctx){
   return String(text||"").split("\n").map((line,i)=>{
     if(line.startsWith("## ")||line.startsWith("### ")){
       const isH2=line.startsWith("## ");
-      return <h2 key={i} style={isH2?{color:"#0b3b39",fontSize:"1.02rem",fontWeight:800,marginTop:"1.3rem",marginBottom:"0.55rem",background:"linear-gradient(90deg,#e6f4f1,transparent)",borderLeft:"4px solid #0e9594",borderRadius:"8px",padding:"0.5rem 0.7rem"}:{color:"#0e7c7b",fontSize:"0.92rem",fontWeight:700,marginTop:"0.9rem",marginBottom:"0.25rem"}}>{renderInline(line.replace(/^#{2,3} /,""),i)}</h2>;
+      const heading=line.replace(/^#{2,3} /,"");
+      const isDay=/^(?:Dia|Day|Día|Jour)\s*\d+/i.test(heading.replace(/\*\*/g,"").trim());
+      const route=isDay?parseDayRoute(heading,ctx):null;
+      return(
+        <div key={i}>
+          <h2 style={isH2?{color:"#0b3b39",fontSize:"1.02rem",fontWeight:800,marginTop:"1.3rem",marginBottom:"0.55rem",background:"linear-gradient(90deg,#e6f4f1,transparent)",borderLeft:"4px solid #0e9594",borderRadius:"8px",padding:"0.5rem 0.7rem"}:{color:"#0e7c7b",fontSize:"0.92rem",fontWeight:700,marginTop:"0.9rem",marginBottom:"0.25rem"}}>{renderInline(heading,i)}</h2>
+          {route&&<DayMapButtons from={route.from} to={route.to}/>}
+        </div>
+      );
     }
     if(line.match(/^[-•*] /))return <li key={i} style={{marginBottom:"0.3rem",lineHeight:1.65,color:"#334155",fontSize:"0.9rem",marginLeft:"1.1rem"}}>{renderInline(line.replace(/^[-•*] /,""),i)}</li>;
     if(line.trim()==="")return <div key={i} style={{height:"0.3rem"}} />;
@@ -565,6 +613,7 @@ export default function App(){
   const [travelMonth,setTravelMonth]=useState([]);
   const [sections,setSections]=useState({itinerary:true,transport:true,accom:true,budget:true});
   const [loadingMsg,setLoadingMsg]=useState("");
+  const [genAttempt,setGenAttempt]=useState(0);
   const [destSuggestions,setDestSuggestions]=useState([]);
   const [destSugLoading,setDestSugLoading]=useState(false);
   const [datesLoading,setDatesLoading]=useState(false);
@@ -606,7 +655,7 @@ export default function App(){
     if(step===0)return mode!=="";
     if(step===1)return form.destination.trim().length>1;
     if(step===2)return true; // origin is optional
-    if(step===3)return form.days>=1&&form.days<=30;
+    if(step===3)return form.days>=1&&form.days<=20;
     if(step===4)return form.styles.length>0;
     if(step===5)return form.budget!=="";
     if(step===6)return form.pace!=="";
@@ -690,7 +739,7 @@ export default function App(){
     const formWithMonths={...form,travelMonths:travelMonth};
     const origForm=form;
     // Temporarily use formWithMonths in prompts by shadowing form
-    setLoading(true);setError("");setItinerary("");
+    setLoading(true);setError("");setItinerary("");setGenAttempt(0);
     setTransportData(null);setAccomData(null);setBudgetData(null);
     setResultTab("itinerary");
     setLoadingExtra({transport:false,accom:false,budget:false});
@@ -699,13 +748,16 @@ export default function App(){
     const msgs=LOADING_MSGS[lang]||LOADING_MSGS.pt;
     let msgIdx=0;
     setLoadingMsg(msgs[0]);
-    const msgInterval=setInterval(()=>{msgIdx=(msgIdx+1)%msgs.length;setLoadingMsg(msgs[msgIdx]);},2200);
+    const msgInterval=setInterval(()=>{msgIdx=(msgIdx+1)%msgs.length;setLoadingMsg(prev=>prev.startsWith("🌍")?prev:msgs[msgIdx]);},2200);
 
     try{
       // 1. Itinerary
       let itineraryText="";
       if(sections.itinerary){
-        itineraryText=await callClaude(buildItineraryPrompt(form,lang),Math.min(4200,500+Number(form.days||3)*(Number(form.days||3)>7?230:450)),form.transportMode);
+        itineraryText=await callClaudeRetry(buildItineraryPrompt(form,lang),Math.min(4200,500+Number(form.days||3)*(Number(form.days||3)>7?230:450)),form.transportMode,(attempt)=>{
+          setGenAttempt(attempt);
+          if(attempt>1||Number(form.days)>7)setLoadingMsg(RETRY_MSGS[lang]||RETRY_MSGS.pt);
+        });
         setItinerary(itineraryText);
       }
       clearInterval(msgInterval);setLoadingMsg("");
@@ -716,9 +768,9 @@ export default function App(){
 
       // 2-4. Selected extras with 2s gap
       const extras=[
-        sections.transport&&{key:"transport",fn:()=>callClaude(buildTransportPrompt({...form,travelMonths:travelMonth},lang),1200,form.transportMode),set:setTransportData},
-        sections.accom&&{key:"accom",fn:()=>callClaude(buildAccomPrompt({...form,travelMonths:travelMonth},lang),1200,form.transportMode),set:setAccomData},
-        sections.budget&&{key:"budget",fn:()=>callClaude(buildBudgetPrompt({...form,travelMonths:travelMonth},lang),1200,form.transportMode),set:setBudgetData},
+        sections.transport&&{key:"transport",fn:()=>callClaudeRetry(buildTransportPrompt({...form,travelMonths:travelMonth},lang),1200,form.transportMode),set:setTransportData},
+        sections.accom&&{key:"accom",fn:()=>callClaudeRetry(buildAccomPrompt({...form,travelMonths:travelMonth},lang),1200,form.transportMode),set:setAccomData},
+        sections.budget&&{key:"budget",fn:()=>callClaudeRetry(buildBudgetPrompt({...form,travelMonths:travelMonth},lang),1200,form.transportMode),set:setBudgetData},
       ].filter(Boolean);
 
       const collected={};
@@ -871,7 +923,7 @@ export default function App(){
                 <button onClick={()=>shareText(viewingSaved.text,viewingSaved.destination)} style={{...btnGhost,fontSize:"0.78rem"}}>{copyState==="shared"?t.shareOk:t.share}</button>
               </div>
               <div style={{maxHeight:"56vh",overflowY:"auto",paddingRight:"2px"}}>
-                {viewingSaved.text?renderMarkdown(viewingSaved.text):null}
+                {viewingSaved.text?renderMarkdown(viewingSaved.text,{origin:viewingSaved.origin,destination:viewingSaved.destination}):null}
                 {viewingSaved.transport&&<><h3 style={{color:navy,margin:"1.2rem 0 0.6rem",fontSize:"0.95rem"}}>{t.tabTransport}</h3><TransportTab data={viewingSaved.transport} t={t} destination={viewingSaved.destination} origin={viewingSaved.origin}/></>}
                 {viewingSaved.accom&&<><h3 style={{color:navy,margin:"1.2rem 0 0.6rem",fontSize:"0.95rem"}}>{t.tabAccom}</h3><AccomTab data={viewingSaved.accom} t={t} destination={viewingSaved.destination}/></>}
                 {viewingSaved.budgetData&&<><h3 style={{color:navy,margin:"1.2rem 0 0.6rem",fontSize:"0.95rem"}}>{t.tabBudget}</h3><BudgetTab data={viewingSaved.budgetData} t={t} days={viewingSaved.days}/></>}
@@ -1020,7 +1072,7 @@ export default function App(){
                   <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:"1.2rem"}}>
                     <button onClick={()=>setForm(f=>({...f,days:Math.max(1,f.days-1)}))} style={{width:"44px",height:"44px",borderRadius:"50%",border:"2px solid #e5e7eb",background:"#f9fafb",fontSize:"1.3rem",cursor:"pointer"}}>−</button>
                     <span style={{fontSize:"3rem",fontWeight:800,color:navy,minWidth:"70px",textAlign:"center"}}>{form.days||0}</span>
-                    <button onClick={()=>setForm(f=>({...f,days:Math.min(30,f.days+1)}))} style={{width:"44px",height:"44px",borderRadius:"50%",border:`2px solid ${green}`,background:"#e6f4f1",fontSize:"1.3rem",cursor:"pointer",color:green}}>+</button>
+                    <button onClick={()=>setForm(f=>({...f,days:Math.min(20,f.days+1)}))} style={{width:"44px",height:"44px",borderRadius:"50%",border:`2px solid ${green}`,background:"#e6f4f1",fontSize:"1.3rem",cursor:"pointer",color:green}}>+</button>
                   </div>
                   <p style={{textAlign:"center",color:"#9ca3af",fontSize:"0.82rem",marginTop:"0.7rem"}}>{form.days===1?`1 ${t.day}`:`${form.days||0} ${t.days2}`}</p>
                 </div>
@@ -1127,7 +1179,7 @@ export default function App(){
                   {error&&<p style={{color:"#dc2626",fontSize:"0.82rem",marginBottom:"0.9rem",background:"#fef2f2",padding:"0.6rem 0.9rem",borderRadius:"8px"}}>{error}</p>}
                   <button onClick={generateAll} disabled={loading} style={{...btnPrimary(loading),width:"100%",display:"flex",alignItems:"center",justifyContent:"center",gap:"0.5rem",padding:"0.9rem",minHeight:"52px"}}>
                     {loading
-                      ?<><span style={{display:"inline-block",width:"14px",height:"14px",border:"2px solid rgba(255,255,255,0.3)",borderTopColor:"#fff",borderRadius:"50%",animation:"spin 0.7s linear infinite",flexShrink:0}} /><span style={{fontSize:"0.88rem"}}>{loadingMsg||t.generating}</span></>
+                      ?<><span style={{display:"inline-block",width:"14px",height:"14px",border:"2px solid rgba(255,255,255,0.3)",borderTopColor:"#fff",borderRadius:"50%",animation:"spin 0.7s linear infinite",flexShrink:0}} /><span style={{fontSize:"0.88rem"}}>{loadingMsg||t.generating}{genAttempt>1?` (${genAttempt}/3)`:""}</span></>
                       :t.generate}
                   </button>
                 </div>
@@ -1165,7 +1217,7 @@ export default function App(){
                           <button onClick={()=>copyText(itinerary)} style={{...btnGhost,fontSize:"0.78rem"}}>{copyState==="copied"?t.copied:t.copy}</button>
                           <button onClick={()=>shareText(itinerary,form.destination)} style={{...btnGhost,fontSize:"0.78rem"}}>{copyState==="shared"?t.shareOk:t.share}</button>
                         </div>
-                        {renderMarkdown(itinerary)}
+                        {renderMarkdown(itinerary,{origin:form.origin,destination:form.destination})}
                         <PartnerButtons keys={["getYourGuide"]} t={t} label={t.activitiesBtn} destination={form.destination}/>
                         <AffiliateNote t={t}/>
                       </div>
