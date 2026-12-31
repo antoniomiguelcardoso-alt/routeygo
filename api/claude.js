@@ -7,7 +7,8 @@ const ALLOWED_ORIGINS = new Set([
   'https://routeygo.vercel.app',
 ]);
 const MAX_PROMPT_CHARS = 12000;
-const MAX_TOKENS_CAP = 6000;
+const MAX_TOKENS_CAP = 4200;
+export const config = { maxDuration: 60 };
 const RATE_LIMIT = 20; // requests
 const RATE_WINDOW_MS = 10 * 60 * 1000; // per 10 minutes per IP
 const hits = new Map();
@@ -74,6 +75,7 @@ export default async function handler(req, res) {
               : prompt }] }],
             generationConfig: { temperature: 0.7, maxOutputTokens: tokens },
           }),
+          signal: AbortSignal.timeout(50000),
         },
       );
       if (!r.ok) {
@@ -93,5 +95,5 @@ export default async function handler(req, res) {
       console.error(`Gemini ${model} error: ${e.message}`);
     }
   }
-  return res.status(502).json({ error: 'A IA não respondeu. Tenta de novo.' });
+  return res.status(504).json({ error: 'A IA demorou demasiado a responder. Tenta de novo — viagens longas podem precisar de uma segunda tentativa.' });
 }

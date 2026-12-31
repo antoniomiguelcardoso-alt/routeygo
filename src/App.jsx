@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { PARTNERS, partnerUrl, transportPartners, lodgingPartners } from "./partners.js";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const LANGS = { pt:{flag:"🇵🇹"},en:{flag:"🇬🇧"},es:{flag:"🇪🇸"},fr:{flag:"🇫🇷"} };
@@ -33,7 +34,7 @@ const T = {
     tabItinerary:"📋 Roteiro",tabTransport:"🚀 Transportes",tabAccom:"🏨 Alojamento",tabBudget:"💰 Orçamento",
     loadingTransport:"A pesquisar transportes...",loadingAccom:"A sugerir alojamento...",loadingBudget:"A calcular orçamento...",
     perPerson:"por pessoa",total:"Total estimado",low:"Mín.",high:"Máx.",
-    travelMode:"Como vais viajar?",modeGeneral:"🚗 Geral",modeGeneralDesc:"Carro, avião, comboio…",modeMoto:"🏍️ Moto",modeMotoDesc:"Estradas de curvas, paragens e dormidas motard-friendly",motoBadge:"🏍️ Viagem de moto",motoCardTitle:"🎬 Vê estas estradas em vídeo",motoCardDesc:"Rotas, dicas e inspiração para motards no canal Moto-Viatorium.",motoCardLink:"Moto-Viatorium no YouTube →",footerMoto:"🏍️ Para motards: Moto-Viatorium no YouTube",disclaimer:"⚠️ Sugestões geradas por IA: preços, horários e disponibilidade são estimativas e podem conter erros. Confirma sempre antes de reservar ou viajar.",heroTitle:"Para onde vais a seguir?",heroSub:"Diz a origem e o destino — nós traçamos o roteiro: o que visitar, como ir, onde dormir e onde comer.",
+    travelMode:"Como vais viajar?",modeGeneral:"🚗 Geral",modeGeneralDesc:"Carro, avião, comboio…",modeMoto:"🏍️ Moto",modeMotoDesc:"Estradas de curvas, paragens e dormidas motard-friendly",motoBadge:"🏍️ Viagem de moto",motoCardTitle:"🎬 Vê estas estradas em vídeo",motoCardDesc:"Rotas, dicas e inspiração para motards no canal Moto-Viatorium.",motoCardLink:"Moto-Viatorium no YouTube →",footerMoto:"🏍️ Para motards: Moto-Viatorium no YouTube",disclaimer:"⚠️ Sugestões geradas por IA: preços, horários e disponibilidade são estimativas e podem conter erros. Confirma sempre antes de reservar ou viajar.",bookNow:"Reservar",seePrices:"Ver preços",activitiesBtn:"🎟️ Atividades e bilhetes",affiliateNote:"Alguns links podem gerar comissão para o RouteYGo, sem custo extra para ti.",heroTitle:"Para onde vais a seguir?",heroSub:"Diz a origem e o destino — nós traçamos o roteiro: o que visitar, como ir, onde dormir e onde comer.",
   },
   en:{
     appName:"RouteYGo",appSub:"Your personalised travel itinerary, powered by AI",
@@ -64,7 +65,7 @@ const T = {
     tabItinerary:"📋 Itinerary",tabTransport:"🚀 Transport",tabAccom:"🏨 Accommodation",tabBudget:"💰 Budget",
     loadingTransport:"Searching transport options...",loadingAccom:"Suggesting accommodation...",loadingBudget:"Calculating budget...",
     perPerson:"per person",total:"Estimated total",low:"Min.",high:"Max.",
-    travelMode:"How are you travelling?",modeGeneral:"🚗 General",modeGeneralDesc:"Car, plane, train…",modeMoto:"🏍️ Motorcycle",modeMotoDesc:"Twisty roads, stops and biker-friendly stays",motoBadge:"🏍️ Motorcycle trip",motoCardTitle:"🎬 See these roads on video",motoCardDesc:"Routes, tips and inspiration for riders on the Moto-Viatorium channel.",motoCardLink:"Moto-Viatorium on YouTube →",footerMoto:"🏍️ For riders: Moto-Viatorium on YouTube",disclaimer:"⚠️ AI-generated suggestions: prices, schedules and availability are estimates and may contain errors. Always confirm before booking or travelling.",heroTitle:"Where to next?",heroSub:"Tell us where from and where to — we map the itinerary: what to visit, how to get there, where to sleep and eat.",
+    travelMode:"How are you travelling?",modeGeneral:"🚗 General",modeGeneralDesc:"Car, plane, train…",modeMoto:"🏍️ Motorcycle",modeMotoDesc:"Twisty roads, stops and biker-friendly stays",motoBadge:"🏍️ Motorcycle trip",motoCardTitle:"🎬 See these roads on video",motoCardDesc:"Routes, tips and inspiration for riders on the Moto-Viatorium channel.",motoCardLink:"Moto-Viatorium on YouTube →",footerMoto:"🏍️ For riders: Moto-Viatorium on YouTube",disclaimer:"⚠️ AI-generated suggestions: prices, schedules and availability are estimates and may contain errors. Always confirm before booking or travelling.",bookNow:"Book",seePrices:"See prices",activitiesBtn:"🎟️ Activities & tickets",affiliateNote:"Some links may earn RouteYGo a commission, at no extra cost to you.",heroTitle:"Where to next?",heroSub:"Tell us where from and where to — we map the itinerary: what to visit, how to get there, where to sleep and eat.",
   },
   es:{
     appName:"RouteYGo",appSub:"Tu itinerario de viaje personalizado con IA",
@@ -95,7 +96,7 @@ const T = {
     tabItinerary:"📋 Itinerario",tabTransport:"🚀 Transporte",tabAccom:"🏨 Alojamiento",tabBudget:"💰 Presupuesto",
     loadingTransport:"Buscando opciones de transporte...",loadingAccom:"Sugiriendo alojamiento...",loadingBudget:"Calculando presupuesto...",
     perPerson:"por persona",total:"Total estimado",low:"Mín.",high:"Máx.",
-    travelMode:"¿Cómo vas a viajar?",modeGeneral:"🚗 General",modeGeneralDesc:"Coche, avión, tren…",modeMoto:"🏍️ Moto",modeMotoDesc:"Carreteras de curvas, paradas y alojamiento motero",motoBadge:"🏍️ Viaje en moto",motoCardTitle:"🎬 Mira estas carreteras en vídeo",motoCardDesc:"Rutas, consejos e inspiración para moteros en Moto-Viatorium.",motoCardLink:"Moto-Viatorium en YouTube →",footerMoto:"🏍️ Para moteros: Moto-Viatorium en YouTube",disclaimer:"⚠️ Sugerencias generadas por IA: precios, horarios y disponibilidad son estimaciones y pueden contener errores. Confirma siempre antes de reservar o viajar.",heroTitle:"¿A dónde vas ahora?",heroSub:"Dinos el origen y el destino: trazamos el itinerario, qué visitar, cómo ir, dónde dormir y comer.",
+    travelMode:"¿Cómo vas a viajar?",modeGeneral:"🚗 General",modeGeneralDesc:"Coche, avión, tren…",modeMoto:"🏍️ Moto",modeMotoDesc:"Carreteras de curvas, paradas y alojamiento motero",motoBadge:"🏍️ Viaje en moto",motoCardTitle:"🎬 Mira estas carreteras en vídeo",motoCardDesc:"Rutas, consejos e inspiración para moteros en Moto-Viatorium.",motoCardLink:"Moto-Viatorium en YouTube →",footerMoto:"🏍️ Para moteros: Moto-Viatorium en YouTube",disclaimer:"⚠️ Sugerencias generadas por IA: precios, horarios y disponibilidad son estimaciones y pueden contener errores. Confirma siempre antes de reservar o viajar.",bookNow:"Reservar",seePrices:"Ver precios",activitiesBtn:"🎟️ Actividades y entradas",affiliateNote:"Algunos enlaces pueden generar comisión para RouteYGo, sin coste extra para ti.",heroTitle:"¿A dónde vas ahora?",heroSub:"Dinos el origen y el destino: trazamos el itinerario, qué visitar, cómo ir, dónde dormir y comer.",
   },
   fr:{
     appName:"RouteYGo",appSub:"Ton itinéraire de voyage personnalisé par l'IA",
@@ -126,7 +127,7 @@ const T = {
     tabItinerary:"📋 Itinéraire",tabTransport:"🚀 Transport",tabAccom:"🏨 Hébergement",tabBudget:"💰 Budget",
     loadingTransport:"Recherche des options de transport...",loadingAccom:"Suggestions d'hébergement...",loadingBudget:"Calcul du budget...",
     perPerson:"par personne",total:"Total estimé",low:"Min.",high:"Max.",
-    travelMode:"Comment voyages-tu ?",modeGeneral:"🚗 Général",modeGeneralDesc:"Voiture, avion, train…",modeMoto:"🏍️ Moto",modeMotoDesc:"Routes sinueuses, pauses et hébergements motards",motoBadge:"🏍️ Voyage à moto",motoCardTitle:"🎬 Vois ces routes en vidéo",motoCardDesc:"Itinéraires, conseils et inspiration motarde sur Moto-Viatorium.",motoCardLink:"Moto-Viatorium sur YouTube →",footerMoto:"🏍️ Pour motards : Moto-Viatorium sur YouTube",disclaimer:"⚠️ Suggestions générées par IA : prix, horaires et disponibilités sont des estimations et peuvent contenir des erreurs. Confirme toujours avant de réserver ou de voyager.",heroTitle:"Quelle est ta prochaine destination ?",heroSub:"Dis-nous le départ et la destination — nous traçons l’itinéraire : quoi visiter, comment y aller, où dormir et manger.",
+    travelMode:"Comment voyages-tu ?",modeGeneral:"🚗 Général",modeGeneralDesc:"Voiture, avion, train…",modeMoto:"🏍️ Moto",modeMotoDesc:"Routes sinueuses, pauses et hébergements motards",motoBadge:"🏍️ Voyage à moto",motoCardTitle:"🎬 Vois ces routes en vidéo",motoCardDesc:"Itinéraires, conseils et inspiration motarde sur Moto-Viatorium.",motoCardLink:"Moto-Viatorium sur YouTube →",footerMoto:"🏍️ Pour motards : Moto-Viatorium sur YouTube",disclaimer:"⚠️ Suggestions générées par IA : prix, horaires et disponibilités sont des estimations et peuvent contenir des erreurs. Confirme toujours avant de réserver ou de voyager.",bookNow:"Réserver",seePrices:"Voir les prix",activitiesBtn:"🎟️ Activités et billets",affiliateNote:"Certains liens peuvent générer une commission pour RouteYGo, sans coût supplémentaire pour toi.",heroTitle:"Quelle est ta prochaine destination ?",heroSub:"Dis-nous le départ et la destination — nous traçons l’itinéraire : quoi visiter, comment y aller, où dormir et manger.",
   },
 };
 
@@ -209,8 +210,10 @@ async function callClaude(prompt, maxTokens=1000, mode="geral") {
     body:JSON.stringify({prompt,maxTokens,mode}),
   });
   if(!r.ok){
-    const errText = await r.text();
-    throw new Error(`Erro ${r.status}: ${errText}`);
+    let msg="";
+    try{ msg=(await r.json())?.error||""; }catch{}
+    if(r.status===504||r.status===502) throw new Error("A IA demorou demasiado a responder. Tenta de novo — viagens longas podem precisar de uma segunda tentativa.");
+    throw new Error(msg||"Algo correu mal. Tenta de novo daqui a pouco.");
   }
   const d = await r.json();
   if(d.error) throw new Error(d.error||"Erro na API");
@@ -239,7 +242,8 @@ function buildItineraryPrompt(form,lang){
     es:` MODO MOTO (moto propia): itinerario pensado para moteros. Prioriza carreteras panorámicas y de curvas (nacionales/regionales reales con nombre/número), evita autopistas salvo enlaces inevitables (señálalos). Distancia diaria realista 250-350 km (menos en montaña); indica km y tiempo de conducción por día y tramo. Paradas cada 90-120 min (café, mirador, combustible — indica dónde repostar). Comidas con aparcamiento fácil/seguro para motos. Avisos de firme, gravilla, viento, altitud y clima típico. Termina con "🏍️ Consejos Moto" (equipaje, equipo, documentos, mantenimiento rápido).`,
     fr:` MODE MOTO (moto personnelle) : itinéraire pensé pour motards. Priorise les routes panoramiques et sinueuses (départementales/nationales réelles avec nom/numéro), évite les autoroutes sauf liaisons inévitables (signale-les). Distance quotidienne réaliste 250-350 km (moins en montagne) ; indique km et temps de conduite par jour et par tronçon. Pauses toutes les 90-120 min (café, point de vue, carburant — dis où faire le plein). Repas avec stationnement moto facile/sécurisé. Alertes revêtement, gravillons, vent, altitude et météo saisonnière. Termine par "🏍️ Conseils Moto" (bagages, équipement, documents, entretien rapide).`,
   };
-  return (ps[lang]||ps.pt)+(form.transportMode==="moto"?(moto[lang]||moto.pt):"");
+  const longTrip=Number(form.days)>7?` VIAGEM LONGA (${form.days} dias): sê conciso — resumo por dia (tema, troço/km se aplicável, 2-3 destaques, onde dormir/comer em 1 linha), sem repetir detalhes; máximo ~180 palavras por dia.`:"";
+  return (ps[lang]||ps.pt)+(form.transportMode==="moto"?(moto[lang]||moto.pt):"")+longTrip;
 }
 
 function buildTransportPrompt(form,lang){
@@ -296,7 +300,26 @@ function renderMarkdown(text){
   });
 }
 
-function TransportTab({data,t}){
+function PartnerButtons({keys,t,label,destination,origin}){
+  const list=(keys||[]).filter(k=>PARTNERS[k]);
+  if(!list.length)return null;
+  return(
+    <div style={{display:"flex",gap:"0.45rem",flexWrap:"wrap",marginTop:"0.55rem"}}>
+      {list.map((k,i)=>(
+        <a key={k} href={partnerUrl(k,{destination,origin})} target="_blank" rel="sponsored noopener noreferrer"
+           style={{display:"inline-flex",alignItems:"center",gap:"0.3rem",textDecoration:"none",fontSize:"0.78rem",fontWeight:700,borderRadius:"99px",padding:"0.45rem 0.85rem",
+                   ...(i===0?{background:"linear-gradient(120deg,#0e7c7b,#0e9594)",color:"#fff",boxShadow:"0 3px 10px rgba(14,149,148,0.35)"}:{background:"#fff",color:"#0e7c7b",border:"1.5px solid #99e5e3"})}}>
+          {label} · {PARTNERS[k].name} →
+        </a>
+      ))}
+    </div>
+  );
+}
+function AffiliateNote({t}){
+  return <p style={{fontSize:"0.68rem",color:"#94a3b8",marginTop:"0.6rem"}}>{t.affiliateNote}</p>;
+}
+
+function TransportTab({data,t,destination,origin}){
   if(!data)return null;
 
   return(
@@ -323,9 +346,11 @@ function TransportTab({data,t}){
               </div>
             </div>
             <div style={{fontSize:"0.75rem",color:"#374151",background:"#f8fafc",borderRadius:"8px",padding:"0.4rem 0.7rem"}}>💡 {opt.bookingTips}</div>
+            <PartnerButtons keys={transportPartners(opt)} t={t} label={t.bookNow} destination={destination} origin={origin}/>
           </div>
         ))}
       </div>
+      <AffiliateNote t={t}/>
       {data.localTransport&&(
         <div style={{background:"#eff6ff",borderRadius:"12px",padding:"0.9rem 1rem",border:"1.5px solid #bfdbfe"}}>
           <div style={{fontWeight:700,fontSize:"0.88rem",color:"#1e40af",marginBottom:"0.5rem"}}>🚇 {data.localTransport.description}</div>
@@ -336,7 +361,7 @@ function TransportTab({data,t}){
   );
 }
 
-function AccomTab({data,t}){
+function AccomTab({data,t,destination}){
   if(!data)return null;
   return(
     <div>
@@ -372,9 +397,11 @@ function AccomTab({data,t}){
               {(opt.highlights||[]).map((h,j)=><span key={j} style={{background:"#f1f5f9",borderRadius:"99px",padding:"2px 8px",fontSize:"0.7rem",color:"#374151"}}>✓ {h}</span>)}
             </div>
             <div style={{fontSize:"0.74rem",color:"#374151",background:"#f8fafc",borderRadius:"8px",padding:"0.35rem 0.65rem"}}>💡 {opt.bookingTip}</div>
+            <PartnerButtons keys={lodgingPartners(opt)} t={t} label={t.seePrices} destination={opt.name?`${opt.name} ${destination||""}`.trim():destination}/>
           </div>
         ))}
       </div>
+      <AffiliateNote t={t}/>
     </div>
   );
 }
@@ -629,7 +656,7 @@ export default function App(){
       // 1. Itinerary
       let itineraryText="";
       if(sections.itinerary){
-        itineraryText=await callClaude(buildItineraryPrompt(form,lang),Math.min(6000,600+Number(form.days||3)*450),form.transportMode);
+        itineraryText=await callClaude(buildItineraryPrompt(form,lang),Math.min(4200,500+Number(form.days||3)*(Number(form.days||3)>7?230:450)),form.transportMode);
         setItinerary(itineraryText);
       }
       clearInterval(msgInterval);setLoadingMsg("");
@@ -796,8 +823,8 @@ export default function App(){
               </div>
               <div style={{maxHeight:"56vh",overflowY:"auto",paddingRight:"2px"}}>
                 {viewingSaved.text?renderMarkdown(viewingSaved.text):null}
-                {viewingSaved.transport&&<><h3 style={{color:navy,margin:"1.2rem 0 0.6rem",fontSize:"0.95rem"}}>{t.tabTransport}</h3><TransportTab data={viewingSaved.transport} t={t}/></>}
-                {viewingSaved.accom&&<><h3 style={{color:navy,margin:"1.2rem 0 0.6rem",fontSize:"0.95rem"}}>{t.tabAccom}</h3><AccomTab data={viewingSaved.accom} t={t}/></>}
+                {viewingSaved.transport&&<><h3 style={{color:navy,margin:"1.2rem 0 0.6rem",fontSize:"0.95rem"}}>{t.tabTransport}</h3><TransportTab data={viewingSaved.transport} t={t} destination={viewingSaved.destination} origin={viewingSaved.origin}/></>}
+                {viewingSaved.accom&&<><h3 style={{color:navy,margin:"1.2rem 0 0.6rem",fontSize:"0.95rem"}}>{t.tabAccom}</h3><AccomTab data={viewingSaved.accom} t={t} destination={viewingSaved.destination}/></>}
                 {viewingSaved.budgetData&&<><h3 style={{color:navy,margin:"1.2rem 0 0.6rem",fontSize:"0.95rem"}}>{t.tabBudget}</h3><BudgetTab data={viewingSaved.budgetData} t={t} days={viewingSaved.days}/></>}
                 {viewingSaved.transportMode==="moto"&&<MotoViatoriumCard t={T[viewingSaved.lang]||t}/>}
                 <Disclaimer t={T[viewingSaved.lang]||t}/>
@@ -1094,6 +1121,8 @@ export default function App(){
                           <button onClick={()=>shareText(itinerary,form.destination)} style={{...btnGhost,fontSize:"0.78rem"}}>{copyState==="shared"?t.shareOk:t.share}</button>
                         </div>
                         {renderMarkdown(itinerary)}
+                        <PartnerButtons keys={["getYourGuide"]} t={t} label={t.activitiesBtn} destination={form.destination}/>
+                        <AffiliateNote t={t}/>
                       </div>
                     )}
                     {/* Transport tab */}
@@ -1102,7 +1131,7 @@ export default function App(){
                         ?<div style={{textAlign:"center",padding:"2rem 0",color:"#9ca3af",fontSize:"0.88rem"}}><span style={{display:"inline-block",width:"20px",height:"20px",border:"2px solid #e5e7eb",borderTopColor:green,borderRadius:"50%",animation:"spin 0.7s linear infinite",marginBottom:"0.5rem"}} /><br/>{t.loadingTransport}</div>
                         
                         :!transportData?<div style={{textAlign:"center",padding:"2rem 0"}}><p style={{color:"#9ca3af",fontSize:"0.85rem",marginBottom:"0.8rem"}}>⚠️ Não foi possível carregar.</p><button onClick={retryTransport} style={{padding:"0.5rem 1.2rem",borderRadius:"8px",border:"1.5px solid #e5e7eb",background:"#fff",fontSize:"0.82rem",cursor:"pointer",fontWeight:600}}>🔄 Tentar novamente</button></div>
-                        :<TransportTab data={transportData} t={t} />
+                        :<TransportTab data={transportData} t={t} destination={form.destination} origin={form.origin} />
                     )}
                     {/* Accommodation tab */}
                     {resultTab==="accom"&&(
@@ -1110,7 +1139,7 @@ export default function App(){
                         ?<div style={{textAlign:"center",padding:"2rem 0",color:"#9ca3af",fontSize:"0.88rem"}}><span style={{display:"inline-block",width:"20px",height:"20px",border:"2px solid #e5e7eb",borderTopColor:green,borderRadius:"50%",animation:"spin 0.7s linear infinite",marginBottom:"0.5rem"}} /><br/>{t.loadingAccom}</div>
                         
                         :!accomData?<div style={{textAlign:"center",padding:"2rem 0"}}><p style={{color:"#9ca3af",fontSize:"0.85rem",marginBottom:"0.8rem"}}>⚠️ Não foi possível carregar.</p><button onClick={retryAccom} style={{padding:"0.5rem 1.2rem",borderRadius:"8px",border:"1.5px solid #e5e7eb",background:"#fff",fontSize:"0.82rem",cursor:"pointer",fontWeight:600}}>🔄 Tentar novamente</button></div>
-                        :<AccomTab data={accomData} t={t} />
+                        :<AccomTab data={accomData} t={t} destination={form.destination} />
                     )}
                     {/* Budget tab */}
                     {resultTab==="budget"&&(
