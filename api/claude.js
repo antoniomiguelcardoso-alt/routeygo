@@ -70,9 +70,9 @@ export default async function handler(req, res) {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
           body: JSON.stringify({
-            contents: [{ parts: [{ text: motoMode
-              ? 'MOTORCYCLE TRIP MODE: the traveller rides their own motorcycle. Favour scenic, twisty secondary roads over motorways, realistic 250-350 km/day, stops and fuel every 90-120 minutes, biker-friendly food and lodging with secure motorcycle parking, and warn about road surface and weather.\n\n' + prompt
-              : prompt }] }],
+            contents: [{ parts: [{ text: (motoMode
+              ? 'MOTORCYCLE TRIP MODE — MANDATORY: the traveller rides their OWN motorcycle starting from the origin city named in the request on Day 1 and rides the entire route origin -> destination (and return/loop if days allow). NEVER assume a flight, bike rental, or starting near the destination/intermediate city (e.g. a Guimarães->Stelvio trip must start riding in Guimarães, not Milan). Each day starts where the previous ended, no geographic jumps. Favour scenic, twisty secondary roads over motorways, realistic 250-350 km/day, stops and fuel every 90-120 minutes, biker-friendly food and lodging with secure motorcycle parking, and warn about road surface and weather. Validate Day 1 departs the origin before answering.\n\n'
+              : 'MANDATORY CONTINUITY: any itinerary must begin with departure from the origin named in the request on Day 1, progress realistically origin -> destination (return/loop if days allow), each day starting where the previous ended. Never start already at the destination or an intermediate city, never teleport. Flights are only a transport option, not a reason to skip the journey in the itinerary. Validate Day 1 departs the origin before answering.\n\n') + prompt }] }],
             generationConfig: { temperature: 0.7, maxOutputTokens: tokens },
           }),
           signal: AbortSignal.timeout(50000),
