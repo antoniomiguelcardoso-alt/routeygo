@@ -238,6 +238,62 @@ async function callClaudeRetry(prompt,maxTokens,mode,onAttempt){
   throw lastErr||new Error("Algo correu mal. Tenta de novo daqui a pouco.");
 }
 
+// ─── Truncation detection + auto-continuation ────────────────────────────────
+const DAY_HEADING_RE=/(?:^|\n)[ \t]{0,3}#{0,3}[ \t]*(?:Dia|Day|Día|Jour)[ \t]+(\d{1,2})\b/g;
+function dayHeadings(text){
+  const out=[]; let m; DAY_HEADING_RE.lastIndex=0;
+  while((m=DAY_HEADING_RE.exec(text||""))!==null) out.push({day:Number(m[1]),index:m.index+(m[0].startsWith("\n")?1:0)});
+  return out;
+}
+function lastDayNumber(text){ const h=dayHeadings(text); return h.length?Math.max(...h.map(x=>x.day)):0; }
+
+const INCOMPLETE_NOTES={
+  pt:(got,want)=>`\n\n> ⚠️ Este roteiro ficou incompleto (${got} de ${want} dias) mesmo após tentativas automáticas de continuação. Para viagens muito longas, divide em dois roteiros: um de A para B e outro de B para C.`,
+  en:(got,want)=>`\n\n> ⚠️ This itinerary is incomplete (${got} of ${want} days) even after automatic continuation attempts. For very long trips, split it into two itineraries: one from A to B and another from B to C.`,
+  es:(got,want)=>`\n\n> ⚠️ Este itinerario quedó incompleto (${got} de ${want} días) incluso tras intentos automáticos de continuación. Para viajes muy largos, divídelo en dos itinerarios: uno de A a B y otro de B a C.`,
+  fr:(got,want)=>`\n\n> ⚠️ Cet itinéraire est incomplet (${got} jours sur ${want}) malgré des tentatives automatiques de continuation. Pour les très longs voyages, divise-le en deux itinéraires : un de A à B et un autre de B à C.`,
+};
+
+async function completeItinerary(text,form,lang,onContinuation){
+  const want=Number(form.days||0);
+  if(!text||!want) return text;
+  let current=text;
+  for(let c=0;c<2;c++){
+    const got=lastDayNumber(current);
+    if(got>=want) return current;
+    // The last day present may itself be cut mid-sentence: drop it and
+    // regenerate from that day so the join is coherent.
+    const headings=dayHeadings(current);
+    const lastHeading=headings.filter(h=>h.day===got).pop();
+    const base=lastHeading?current.slice(0,lastHeading.index).trimEnd():current.trimEnd();
+    const fromDay=lastHeading?got:got+1;
+    if(fromDay>want) return current;
+    if(onContinuation)onContinuation(c+1,fromDay,want);
+    const origin=(form.origin&&form.origin.trim())||"";
+    const dayWord={pt:"Dia",en:"Day",es:"Día",fr:"Jour"}[lang]||"Dia";
+    const moto=form.transportMode==="moto";
+    const prompts={
+      pt:`Continua este roteiro de viagem${moto?" de moto (mota própria, estradas panorâmicas/de curvas, 250-350 km/dia, paragens e combustível a cada 90-120 min, dormidas com estacionamento seguro para a mota)":""} de ${origin} para ${form.destination}. A resposta anterior foi cortada. Escreve APENAS os dias ${fromDay} a ${want}, sem repetir dias anteriores e sem introdução. Cada dia começa onde o anterior terminou (continuidade geográfica, progressão até ao destino e regresso/loop à origem nos últimos dias se fizer sentido). Formato de cada dia: "## Dia X — [partida] → [chegada]", resumo conciso (máx. ~150 palavras/dia: troço/km, 2-3 destaques, onde comer/dormir em 1 linha). Termina com "💡 Dicas Gerais" (3-5 conselhos). Português europeu, nomes reais.\n\nContexto (fim do roteiro até agora):\n${base.slice(-1500)}`,
+      en:`Continue this ${moto?"motorcycle (own bike, scenic/twisty roads, 250-350 km/day, stops and fuel every 90-120 min, stays with secure bike parking) ":""}trip itinerary from ${origin} to ${form.destination}. The previous answer was cut off. Write ONLY days ${fromDay} to ${want}, no repetition of earlier days, no introduction. Each day starts where the previous ended (geographic continuity, progression to the destination and return/loop to origin in the final days if it makes sense). Format per day: "## Day X — [start] → [end]", concise summary (max ~150 words/day: leg/km, 2-3 highlights, eat/sleep in 1 line). End with "💡 General Tips" (3-5 tips). Real place names.\n\nContext (end of itinerary so far):\n${base.slice(-1500)}`,
+      es:`Continúa este itinerario${moto?" en moto (moto propia, carreteras panorámicas/de curvas, 250-350 km/día, paradas y combustible cada 90-120 min, alojamiento con aparcamiento seguro para la moto)":""} de ${origin} a ${form.destination}. La respuesta anterior se cortó. Escribe SOLO los días ${fromDay} a ${want}, sin repetir días anteriores y sin introducción. Cada día empieza donde terminó el anterior (continuidad geográfica, progresión al destino y regreso/bucle al origen al final si tiene sentido). Formato: "## Día X — [salida] → [llegada]", resumen conciso (máx. ~150 palabras/día). Termina con "💡 Consejos Generales". Nombres reales.\n\nContexto (final del itinerario hasta ahora):\n${base.slice(-1500)}`,
+      fr:`Continue cet itinéraire${moto?" moto (moto personnelle, routes panoramiques/sinueuses, 250-350 km/jour, pauses et carburant toutes les 90-120 min, hébergements avec stationnement moto sécurisé)":""} de ${origin} à ${form.destination}. La réponse précédente a été coupée. Écris UNIQUEMENT les jours ${fromDay} à ${want}, sans répéter les jours précédents ni introduction. Chaque jour commence où le précédent s'est terminé (continuité géographique, progression vers la destination et retour/boucle vers l'origine à la fin si pertinent). Format : "## Jour X — [départ] → [arrivée]", résumé concis (max ~150 mots/jour). Termine par "💡 Conseils Généraux". Noms réels.\n\nContexte (fin de l'itinéraire jusqu'ici) :\n${base.slice(-1500)}`,
+    };
+    let extra="";
+    try{
+      extra=await callClaudeRetry(prompts[lang]||prompts.pt,Math.min(3200,500+(want-fromDay+1)*260),form.transportMode);
+    }catch(e){ break; }
+    if(!extra||!extra.trim()) break;
+    // Strip any preamble before the first expected day heading.
+    const eh=dayHeadings(extra).filter(h=>h.day>=fromDay);
+    const clean=(eh.length?extra.slice(eh[0].index):extra).trim();
+    if(lastDayNumber(clean)<fromDay) break; // continuation brought no new days
+    current=(base?base+"\n\n":"")+clean;
+  }
+  const got=lastDayNumber(current);
+  if(got<want) current+=(INCOMPLETE_NOTES[lang]||INCOMPLETE_NOTES.pt)(got,want);
+  return current;
+}
+
 function buildItineraryPrompt(form,lang){
   // inject travel month if set
   if(form.travelMonths&&form.travelMonths.length>0){
@@ -764,6 +820,11 @@ export default function App(){
         itineraryText=await callClaudeRetry(buildItineraryPrompt(form,lang),Math.min(4200,500+Number(form.days||3)*(Number(form.days||3)>7?230:450)),form.transportMode,(attempt)=>{
           setGenAttempt(attempt);
           if(attempt>1||Number(form.days)>7)setLoadingMsg(RETRY_MSGS[lang]||RETRY_MSGS.pt);
+        });
+        // Truncation guard: if the last day present < requested days,
+        // auto-continue (up to 2 continuations) while showing aguard message.
+        itineraryText=await completeItinerary(itineraryText,form,lang,()=>{
+          setLoadingMsg(RETRY_MSGS[lang]||RETRY_MSGS.pt);
         });
         setItinerary(itineraryText);
       }
