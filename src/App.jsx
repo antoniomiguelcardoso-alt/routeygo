@@ -5,7 +5,7 @@ const LANGS = { pt:{flag:"🇵🇹"},en:{flag:"🇬🇧"},es:{flag:"🇪🇸"},f
 
 const T = {
   pt:{
-    appName:"Roteiro Perfeito",appSub:"Roteiro de viagem personalizado com IA",
+    appName:"RouteYGo",appSub:"O teu roteiro de viagem, personalizado com IA",
     modeTitle:"Como queres começar?",
     modeKnow:"🗺️ Já sei o destino",modeKnowDesc:"Tens um destino em mente",
     modeSuggest:"✨ Surpreende-me",modeSuggestDesc:"A IA sugere-te o destino ideal",
@@ -35,7 +35,7 @@ const T = {
     perPerson:"por pessoa",total:"Total estimado",low:"Mín.",high:"Máx.",
   },
   en:{
-    appName:"Perfect Itinerary",appSub:"AI-powered personalised travel itinerary",
+    appName:"RouteYGo",appSub:"Your personalised travel itinerary, powered by AI",
     modeTitle:"How do you want to start?",
     modeKnow:"🗺️ I know my destination",modeKnowDesc:"You have a place in mind",
     modeSuggest:"✨ Surprise me",modeSuggestDesc:"AI picks the perfect destination for you",
@@ -65,7 +65,7 @@ const T = {
     perPerson:"per person",total:"Estimated total",low:"Min.",high:"Max.",
   },
   es:{
-    appName:"Itinerario Perfecto",appSub:"Itinerario de viaje personalizado con IA",
+    appName:"RouteYGo",appSub:"Tu itinerario de viaje personalizado con IA",
     modeTitle:"¿Cómo quieres empezar?",
     modeKnow:"🗺️ Ya sé el destino",modeKnowDesc:"Tienes un lugar en mente",
     modeSuggest:"✨ Sorpréndeme",modeSuggestDesc:"La IA te sugiere el destino ideal",
@@ -95,7 +95,7 @@ const T = {
     perPerson:"por persona",total:"Total estimado",low:"Mín.",high:"Máx.",
   },
   fr:{
-    appName:"Itinéraire Parfait",appSub:"Itinéraire de voyage personnalisé par l'IA",
+    appName:"RouteYGo",appSub:"Ton itinéraire de voyage personnalisé par l'IA",
     modeTitle:"Comment veux-tu commencer ?",
     modeKnow:"🗺️ Je connais ma destination",modeKnowDesc:"Tu as un endroit en tête",
     modeSuggest:"✨ Surprends-moi",modeSuggestDesc:"L'IA choisit la destination idéale pour toi",
@@ -134,7 +134,7 @@ const MONTHS = {
 };
 
 const LOADING_MSGS = {
-  pt:["✈️ A preparar a tua aventura...","🗺️ A traçar o roteiro perfeito...","🌍 A explorar destinos incríveis...","📍 A marcar os melhores pontos...","🎒 A encher a mochila de ideias...","🧭 A calcular a melhor rota...","🏖️ Quase lá, mais um momento...","⭐ A afinar os últimos detalhes..."],
+  pt:["✈️ A preparar a tua aventura...","🗺️ A traçar o teu roteiro...","🌍 A explorar destinos incríveis...","📍 A marcar os melhores pontos...","🎒 A encher a mochila de ideias...","🧭 A calcular a melhor rota...","🏖️ Quase lá, mais um momento...","⭐ A afinar os últimos detalhes..."],
   en:["✈️ Preparing your adventure...","🗺️ Mapping the perfect itinerary...","🌍 Exploring amazing destinations...","📍 Pinning the best spots...","🎒 Packing the ideas bag...","🧭 Calculating the best route...","🏖️ Almost there, one moment...","⭐ Fine-tuning the last details..."],
   es:["✈️ Preparando tu aventura...","🗺️ Trazando el itinerario perfecto...","🌍 Explorando destinos increíbles...","📍 Marcando los mejores puntos...","🎒 Llenando la mochila de ideas...","🧭 Calculando la mejor ruta...","🏖️ Casi listo, un momento...","⭐ Ajustando los últimos detalles..."],
   fr:["✈️ Préparation de ton aventure...","🗺️ Traçage de l'itinéraire parfait...","🌍 Exploration de destinations incroyables...","📍 Marquage des meilleurs endroits...","🎒 Remplissage du sac d'idées...","🧭 Calcul du meilleur itinéraire...","🏖️ Presque prêt, un instant...","⭐ Finalisation des derniers détails..."],
