@@ -47,7 +47,8 @@ export default async function handler(req, res) {
     return res.status(429).json({ error: 'Demasiados pedidos. Espera uns minutos e tenta de novo.' });
   }
 
-  const { prompt, maxTokens = 1000 } = req.body || {};
+  const { prompt, maxTokens = 1000, mode = 'geral' } = req.body || {};
+  const motoMode = mode === 'moto';
   if (!prompt || typeof prompt !== 'string') {
     return res.status(400).json({ error: 'Missing prompt' });
   }
@@ -68,7 +69,9 @@ export default async function handler(req, res) {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
           body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
+            contents: [{ parts: [{ text: motoMode
+              ? 'MOTORCYCLE TRIP MODE: the traveller rides their own motorcycle. Favour scenic, twisty secondary roads over motorways, realistic 250-350 km/day, stops and fuel every 90-120 minutes, biker-friendly food and lodging with secure motorcycle parking, and warn about road surface and weather.\n\n' + prompt
+              : prompt }] }],
             generationConfig: { temperature: 0.7, maxOutputTokens: tokens },
           }),
         },
