@@ -7,7 +7,8 @@ const ALLOWED_ORIGINS = new Set([
   'https://routeygo.vercel.app',
 ]);
 const MAX_PROMPT_CHARS = 12000;
-const MAX_TOKENS_CAP = 6000;
+const MAX_TOKENS_CAP = 4200;
+export const config = { maxDuration: 60 };
 const RATE_LIMIT = 20; // requests
 const RATE_WINDOW_MS = 10 * 60 * 1000; // per 10 minutes per IP
 const hits = new Map();
@@ -47,7 +48,8 @@ export default async function handler(req, res) {
     return res.status(429).json({ error: 'Demasiados pedidos. Espera uns minutos e tenta de novo.' });
   }
 
-  const { prompt, maxTokens = 1000 } = req.body || {};
+  const { prompt, maxTokens = 1000, mode = 'geral' } = req.body || {};
+  const motoMode = mode === 'moto';
   if (!prompt || typeof prompt !== 'string') {
     return res.status(400).json({ error: 'Missing prompt' });
   }
@@ -68,9 +70,12 @@ export default async function handler(req, res) {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
           body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
+            contents: [{ parts: [{ text: (motoMode
+              ? 'MOTORCYCLE TRIP MODE — MANDATORY: the traveller rides their OWN motorcycle starting from the origin city named in the request on Day 1 and rides the entire route origin -> destination (and return/loop if days allow). NEVER assume a flight, bike rental, or starting near the destination/intermediate city (e.g. a Guimarães->Stelvio trip must start riding in Guimarães, not Milan). Each day starts where the previous ended, no geographic jumps. Favour scenic, twisty secondary roads over motorways, realistic 250-350 km/day, stops and fuel every 90-120 minutes, biker-friendly food and lodging with secure motorcycle parking, and warn about road surface and weather. Validate Day 1 departs the origin before answering.\n\n'
+              : 'MANDATORY CONTINUITY: any itinerary must begin with departure from the origin named in the request on Day 1, progress realistically origin -> destination (return/loop if days allow), each day starting where the previous ended. Never start already at the destination or an intermediate city, never teleport. Flights are only a transport option, not a reason to skip the journey in the itinerary. Validate Day 1 departs the origin before answering.\n\n') + prompt }] }],
             generationConfig: { temperature: 0.7, maxOutputTokens: tokens },
           }),
+          signal: AbortSignal.timeout(50000),
         },
       );
       if (!r.ok) {
@@ -90,5 +95,5 @@ export default async function handler(req, res) {
       console.error(`Gemini ${model} error: ${e.message}`);
     }
   }
-  return res.status(502).json({ error: 'A IA não respondeu. Tenta de novo.' });
+  return res.status(504).json({ error: 'A IA demorou demasiado a responder. Tenta de novo — viagens longas podem precisar de uma segunda tentativa.' });
 }

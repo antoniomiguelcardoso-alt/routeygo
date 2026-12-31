@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { PARTNERS, partnerUrl, transportPartners, lodgingPartners } from "./partners.js";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const LANGS = { pt:{flag:"🇵🇹"},en:{flag:"🇬🇧"},es:{flag:"🇪🇸"},fr:{flag:"🇫🇷"} };
@@ -14,7 +15,7 @@ const T = {
     suggestDestTitle:"Que tipo de viagem queres?",suggestDestSub:"Diz-me o que procuras e sugiro destinos",
     suggestDestPlaceholder:"ex: praia, cultura, gastronomia, aventura...",suggestDestLoading:"A pensar em destinos...",pickDest:"Escolhe um destino",
     origin:"De onde partes? 🛫",originSub:"Cidade ou país de origem",originPlaceholder:"ex: Lisboa, Portugal",
-    days:"Quantos dias? 📅",daysSub:"Entre 1 e 30 dias",day:"dia",days2:"dias",
+    days:"Quantos dias? 📅",daysSub:"Entre 1 e 20 dias",day:"dia",days2:"dias",
     style:"Qual é o teu estilo?",styleSub:"Escolhe um ou mais",styleMin:"Selecciona pelo menos um",
     budget:"Qual é o teu orçamento?",budgetSub:"Assim posso recomendar melhor",
     pace:"Qual é o teu ritmo?",paceSub:"Como preferes organizar os dias",
@@ -23,7 +24,7 @@ const T = {
     back:"← Voltar",next:"Continuar →",summary:"Ver resumo →",
     newTrip:"Nova viagem",saved:"Roteiros guardados",noSaved:"Ainda não tens roteiros guardados.",
     copy:"📋 Copiar",copied:"✅ Copiado!",share:"🔗 Partilhar",shareOk:"✅ Copiado!",
-    labels:{dest:"📍 Destino",origin:"🛫 Origem",dur:"📅 Duração",style:"🎯 Estilos",budget:"💰 Orçamento",pace:"⏱️ Ritmo",notes:"💬 Notas"},
+    labels:{dest:"📍 Destino",origin:"🛫 Origem",dur:"📅 Duração",style:"🎯 Estilos",budget:"💰 Orçamento",pace:"⏱️ Ritmo",notes:"💬 Notas",transportMode:"🧭 Modo"},
     error:"Ocorreu um erro. Tenta novamente.",
     tab_new:"✈️ Nova viagem",tab_saved:"📚 Guardados",delete:"Apagar",view:"Ver",
     monthLabel:"Tens um mês ou data em mente? 📅",monthSub:"Opcional — deixa em branco para sugestões abertas",monthPlaceholder:"ex: Agosto, Verão, Natal...",
@@ -33,7 +34,7 @@ const T = {
     tabItinerary:"📋 Roteiro",tabTransport:"🚀 Transportes",tabAccom:"🏨 Alojamento",tabBudget:"💰 Orçamento",
     loadingTransport:"A pesquisar transportes...",loadingAccom:"A sugerir alojamento...",loadingBudget:"A calcular orçamento...",
     perPerson:"por pessoa",total:"Total estimado",low:"Mín.",high:"Máx.",
-    disclaimer:"⚠️ Sugestões geradas por IA: preços, horários e disponibilidade são estimativas e podem conter erros. Confirma sempre antes de reservar ou viajar.",heroTitle:"Para onde vais a seguir?",heroSub:"Diz a origem e o destino — nós traçamos o roteiro: o que visitar, como ir, onde dormir e onde comer.",
+    travelMode:"Como vais viajar?",modeGeneral:"🚗 Geral",modeGeneralDesc:"Carro, avião, comboio…",modeMoto:"🏍️ Moto",modeMotoDesc:"Estradas de curvas, paragens e dormidas motard-friendly",motoBadge:"🏍️ Viagem de moto",motoCardTitle:"🎬 Vê estas estradas em vídeo",motoCardDesc:"Rotas, dicas e inspiração para motards no canal Moto-Viatorium.",motoCardLink:"Moto-Viatorium no YouTube →",footerMoto:"🏍️ Para motards: Moto-Viatorium no YouTube",disclaimer:"⚠️ Sugestões geradas por IA: preços, horários e disponibilidade são estimativas e podem conter erros. Confirma sempre antes de reservar ou viajar.",bookNow:"Reservar",seePrices:"Ver preços",activitiesBtn:"🎟️ Atividades e bilhetes",affiliateNote:"Alguns links podem gerar comissão para o RouteYGo, sem custo extra para ti.",heroTitle:"Para onde vais a seguir?",heroSub:"Diz a origem e o destino — nós traçamos o roteiro: o que visitar, como ir, onde dormir e onde comer.",
   },
   en:{
     appName:"RouteYGo",appSub:"Your personalised travel itinerary, powered by AI",
@@ -45,7 +46,7 @@ const T = {
     suggestDestTitle:"What kind of trip do you want?",suggestDestSub:"Tell me what you're after and I'll suggest destinations",
     suggestDestPlaceholder:"e.g. beach, culture, food, adventure...",suggestDestLoading:"Thinking of destinations...",pickDest:"Choose a destination",
     origin:"Where are you departing from? 🛫",originSub:"City or country of origin",originPlaceholder:"e.g. London, UK",
-    days:"How many days? 📅",daysSub:"Between 1 and 30 days",day:"day",days2:"days",
+    days:"How many days? 📅",daysSub:"Between 1 and 20 days",day:"day",days2:"days",
     style:"What's your travel style?",styleSub:"Pick one or more",styleMin:"Select at least one",
     budget:"What's your budget?",budgetSub:"So I can recommend better",
     pace:"What's your pace?",paceSub:"How do you like to organise your days",
@@ -54,7 +55,7 @@ const T = {
     back:"← Back",next:"Continue →",summary:"Review →",
     newTrip:"New trip",saved:"Saved itineraries",noSaved:"No saved itineraries yet.",
     copy:"📋 Copy",copied:"✅ Copied!",share:"🔗 Share",shareOk:"✅ Copied!",
-    labels:{dest:"📍 Destination",origin:"🛫 Origin",dur:"📅 Duration",style:"🎯 Styles",budget:"💰 Budget",pace:"⏱️ Pace",notes:"💬 Notes"},
+    labels:{dest:"📍 Destination",origin:"🛫 Origin",dur:"📅 Duration",style:"🎯 Styles",budget:"💰 Budget",pace:"⏱️ Pace",notes:"💬 Notes",transportMode:"🧭 Mode"},
     error:"An error occurred. Please try again.",
     tab_new:"✈️ New trip",tab_saved:"📚 Saved",delete:"Delete",view:"View",
     monthLabel:"Do you have a month or date in mind? 📅",monthSub:"Optional — leave blank for open suggestions",monthPlaceholder:"e.g. August, Summer, Christmas...",
@@ -64,7 +65,7 @@ const T = {
     tabItinerary:"📋 Itinerary",tabTransport:"🚀 Transport",tabAccom:"🏨 Accommodation",tabBudget:"💰 Budget",
     loadingTransport:"Searching transport options...",loadingAccom:"Suggesting accommodation...",loadingBudget:"Calculating budget...",
     perPerson:"per person",total:"Estimated total",low:"Min.",high:"Max.",
-    disclaimer:"⚠️ AI-generated suggestions: prices, schedules and availability are estimates and may contain errors. Always confirm before booking or travelling.",heroTitle:"Where to next?",heroSub:"Tell us where from and where to — we map the itinerary: what to visit, how to get there, where to sleep and eat.",
+    travelMode:"How are you travelling?",modeGeneral:"🚗 General",modeGeneralDesc:"Car, plane, train…",modeMoto:"🏍️ Motorcycle",modeMotoDesc:"Twisty roads, stops and biker-friendly stays",motoBadge:"🏍️ Motorcycle trip",motoCardTitle:"🎬 See these roads on video",motoCardDesc:"Routes, tips and inspiration for riders on the Moto-Viatorium channel.",motoCardLink:"Moto-Viatorium on YouTube →",footerMoto:"🏍️ For riders: Moto-Viatorium on YouTube",disclaimer:"⚠️ AI-generated suggestions: prices, schedules and availability are estimates and may contain errors. Always confirm before booking or travelling.",bookNow:"Book",seePrices:"See prices",activitiesBtn:"🎟️ Activities & tickets",affiliateNote:"Some links may earn RouteYGo a commission, at no extra cost to you.",heroTitle:"Where to next?",heroSub:"Tell us where from and where to — we map the itinerary: what to visit, how to get there, where to sleep and eat.",
   },
   es:{
     appName:"RouteYGo",appSub:"Tu itinerario de viaje personalizado con IA",
@@ -76,7 +77,7 @@ const T = {
     suggestDestTitle:"¿Qué tipo de viaje quieres?",suggestDestSub:"Cuéntame qué buscas y te sugiero destinos",
     suggestDestPlaceholder:"ej: playa, cultura, gastronomía, aventura...",suggestDestLoading:"Pensando en destinos...",pickDest:"Elige un destino",
     origin:"¿De dónde sales? 🛫",originSub:"Ciudad o país de origen",originPlaceholder:"ej: Madrid, España",
-    days:"¿Cuántos días? 📅",daysSub:"Entre 1 y 30 días",day:"día",days2:"días",
+    days:"¿Cuántos días? 📅",daysSub:"Entre 1 y 20 días",day:"día",days2:"días",
     style:"¿Cuál es tu estilo?",styleSub:"Elige uno o más",styleMin:"Selecciona al menos uno",
     budget:"¿Cuál es tu presupuesto?",budgetSub:"Para poder recomendar mejor",
     pace:"¿Cuál es tu ritmo?",paceSub:"Cómo prefieres organizar tus días",
@@ -85,7 +86,7 @@ const T = {
     back:"← Volver",next:"Continuar →",summary:"Ver resumen →",
     newTrip:"Nuevo viaje",saved:"Itinerarios guardados",noSaved:"Aún no tienes itinerarios guardados.",
     copy:"📋 Copiar",copied:"✅ ¡Copiado!",share:"🔗 Compartir",shareOk:"✅ ¡Copiado!",
-    labels:{dest:"📍 Destino",origin:"🛫 Origen",dur:"📅 Duración",style:"🎯 Estilos",budget:"💰 Presupuesto",pace:"⏱️ Ritmo",notes:"💬 Notas"},
+    labels:{dest:"📍 Destino",origin:"🛫 Origen",dur:"📅 Duración",style:"🎯 Estilos",budget:"💰 Presupuesto",pace:"⏱️ Ritmo",notes:"💬 Notas",transportMode:"🧭 Modo"},
     error:"Ocurrió un error. Inténtalo de nuevo.",
     tab_new:"✈️ Nuevo viaje",tab_saved:"📚 Guardados",delete:"Eliminar",view:"Ver",
     monthLabel:"¿Tienes un mes o fecha en mente? 📅",monthSub:"Opcional — deja en blanco para sugerencias abiertas",monthPlaceholder:"ej: Agosto, Verano, Navidad...",
@@ -95,7 +96,7 @@ const T = {
     tabItinerary:"📋 Itinerario",tabTransport:"🚀 Transporte",tabAccom:"🏨 Alojamiento",tabBudget:"💰 Presupuesto",
     loadingTransport:"Buscando opciones de transporte...",loadingAccom:"Sugiriendo alojamiento...",loadingBudget:"Calculando presupuesto...",
     perPerson:"por persona",total:"Total estimado",low:"Mín.",high:"Máx.",
-    disclaimer:"⚠️ Sugerencias generadas por IA: precios, horarios y disponibilidad son estimaciones y pueden contener errores. Confirma siempre antes de reservar o viajar.",heroTitle:"¿A dónde vas ahora?",heroSub:"Dinos el origen y el destino: trazamos el itinerario, qué visitar, cómo ir, dónde dormir y comer.",
+    travelMode:"¿Cómo vas a viajar?",modeGeneral:"🚗 General",modeGeneralDesc:"Coche, avión, tren…",modeMoto:"🏍️ Moto",modeMotoDesc:"Carreteras de curvas, paradas y alojamiento motero",motoBadge:"🏍️ Viaje en moto",motoCardTitle:"🎬 Mira estas carreteras en vídeo",motoCardDesc:"Rutas, consejos e inspiración para moteros en Moto-Viatorium.",motoCardLink:"Moto-Viatorium en YouTube →",footerMoto:"🏍️ Para moteros: Moto-Viatorium en YouTube",disclaimer:"⚠️ Sugerencias generadas por IA: precios, horarios y disponibilidad son estimaciones y pueden contener errores. Confirma siempre antes de reservar o viajar.",bookNow:"Reservar",seePrices:"Ver precios",activitiesBtn:"🎟️ Actividades y entradas",affiliateNote:"Algunos enlaces pueden generar comisión para RouteYGo, sin coste extra para ti.",heroTitle:"¿A dónde vas ahora?",heroSub:"Dinos el origen y el destino: trazamos el itinerario, qué visitar, cómo ir, dónde dormir y comer.",
   },
   fr:{
     appName:"RouteYGo",appSub:"Ton itinéraire de voyage personnalisé par l'IA",
@@ -107,7 +108,7 @@ const T = {
     suggestDestTitle:"Quel type de voyage veux-tu ?",suggestDestSub:"Dis-moi ce que tu cherches",
     suggestDestPlaceholder:"ex : plage, culture, gastronomie, aventure...",suggestDestLoading:"Je réfléchis aux destinations...",pickDest:"Choisis une destination",
     origin:"D'où pars-tu ? 🛫",originSub:"Ville ou pays d'origine",originPlaceholder:"ex : Paris, France",
-    days:"Combien de jours ? 📅",daysSub:"Entre 1 et 30 jours",day:"jour",days2:"jours",
+    days:"Combien de jours ? 📅",daysSub:"Entre 1 et 20 jours",day:"jour",days2:"jours",
     style:"Quel est ton style ?",styleSub:"Choisis un ou plusieurs",styleMin:"Sélectionne au moins un",
     budget:"Quel est ton budget ?",budgetSub:"Pour mieux adapter les recommandations",
     pace:"Quel est ton rythme ?",paceSub:"Comment préfères-tu organiser tes journées",
@@ -116,7 +117,7 @@ const T = {
     back:"← Retour",next:"Continuer →",summary:"Voir le résumé →",
     newTrip:"Nouveau voyage",saved:"Itinéraires enregistrés",noSaved:"Aucun itinéraire enregistré.",
     copy:"📋 Copier",copied:"✅ Copié !",share:"🔗 Partager",shareOk:"✅ Copié !",
-    labels:{dest:"📍 Destination",origin:"🛫 Départ",dur:"📅 Durée",style:"🎯 Styles",budget:"💰 Budget",pace:"⏱️ Rythme",notes:"💬 Notes"},
+    labels:{dest:"📍 Destination",origin:"🛫 Départ",dur:"📅 Durée",style:"🎯 Styles",budget:"💰 Budget",pace:"⏱️ Rythme",notes:"💬 Notes",transportMode:"🧭 Mode"},
     error:"Une erreur s'est produite. Réessaie.",
     tab_new:"✈️ Nouveau voyage",tab_saved:"📚 Enregistrés",delete:"Supprimer",view:"Voir",
     monthLabel:"Tu as un mois ou une date en tête ? 📅",monthSub:"Optionnel — laisse vide pour des suggestions ouvertes",monthPlaceholder:"ex : Août, Été, Noël...",
@@ -126,7 +127,7 @@ const T = {
     tabItinerary:"📋 Itinéraire",tabTransport:"🚀 Transport",tabAccom:"🏨 Hébergement",tabBudget:"💰 Budget",
     loadingTransport:"Recherche des options de transport...",loadingAccom:"Suggestions d'hébergement...",loadingBudget:"Calcul du budget...",
     perPerson:"par personne",total:"Total estimé",low:"Min.",high:"Max.",
-    disclaimer:"⚠️ Suggestions générées par IA : prix, horaires et disponibilités sont des estimations et peuvent contenir des erreurs. Confirme toujours avant de réserver ou de voyager.",heroTitle:"Quelle est ta prochaine destination ?",heroSub:"Dis-nous le départ et la destination — nous traçons l’itinéraire : quoi visiter, comment y aller, où dormir et manger.",
+    travelMode:"Comment voyages-tu ?",modeGeneral:"🚗 Général",modeGeneralDesc:"Voiture, avion, train…",modeMoto:"🏍️ Moto",modeMotoDesc:"Routes sinueuses, pauses et hébergements motards",motoBadge:"🏍️ Voyage à moto",motoCardTitle:"🎬 Vois ces routes en vidéo",motoCardDesc:"Itinéraires, conseils et inspiration motarde sur Moto-Viatorium.",motoCardLink:"Moto-Viatorium sur YouTube →",footerMoto:"🏍️ Pour motards : Moto-Viatorium sur YouTube",disclaimer:"⚠️ Suggestions générées par IA : prix, horaires et disponibilités sont des estimations et peuvent contenir des erreurs. Confirme toujours avant de réserver ou de voyager.",bookNow:"Réserver",seePrices:"Voir les prix",activitiesBtn:"🎟️ Activités et billets",affiliateNote:"Certains liens peuvent générer une commission pour RouteYGo, sans coût supplémentaire pour toi.",heroTitle:"Quelle est ta prochaine destination ?",heroSub:"Dis-nous le départ et la destination — nous traçons l’itinéraire : quoi visiter, comment y aller, où dormir et manger.",
   },
 };
 
@@ -203,18 +204,94 @@ const PACES = {
 
 
 // ─── AI helper ────────────────────────────────────────────────────────────────
-async function callClaude(prompt, maxTokens=1000) {
+async function callClaude(prompt, maxTokens=1000, mode="geral") {
   const r = await fetch("/api/claude",{
     method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({prompt,maxTokens}),
+    body:JSON.stringify({prompt,maxTokens,mode}),
   });
   if(!r.ok){
-    const errText = await r.text();
-    throw new Error(`Erro ${r.status}: ${errText}`);
+    let msg="";
+    try{ msg=(await r.json())?.error||""; }catch{}
+    if(r.status===504||r.status===502) throw new Error("A IA demorou demasiado a responder. Tenta de novo — viagens longas podem precisar de uma segunda tentativa.");
+    throw new Error(msg||"Algo correu mal. Tenta de novo daqui a pouco.");
   }
   const d = await r.json();
   if(d.error) throw new Error(d.error||"Erro na API");
   return d.text||"";
+}
+
+const RETRY_MSGS={
+  pt:"🌍 Grande viagem! Estamos a fazer o melhor plano, aguarda…",
+  en:"🌍 Big trip! We're building the best plan, please wait…",
+  es:"🌍 ¡Gran viaje! Estamos preparando el mejor plan, espera…",
+  fr:"🌍 Grand voyage ! Nous préparons le meilleur plan, patiente…",
+};
+async function callClaudeRetry(prompt,maxTokens,mode,onAttempt){
+  const factors=[1,0.7,0.45]; let lastErr;
+  for(let i=0;i<3;i++){
+    if(onAttempt)onAttempt(i+1);
+    try{
+      const extra=i===0?"":`\n\nIMPORTANT: previous attempt timed out. Be much more concise (about ${Math.round(factors[i]*100)}% of the length), summary per day, no repetition.`;
+      return await callClaude(prompt+extra,Math.max(600,Math.round(maxTokens*factors[i])),mode);
+    }catch(e){ lastErr=e; if(i<2)await new Promise(r=>setTimeout(r,1500)); }
+  }
+  throw lastErr||new Error("Algo correu mal. Tenta de novo daqui a pouco.");
+}
+
+// ─── Truncation detection + auto-continuation ────────────────────────────────
+const DAY_HEADING_RE=/(?:^|\n)[ \t]{0,3}#{0,3}[ \t]*(?:Dia|Day|Día|Jour)[ \t]+(\d{1,2})\b/g;
+function dayHeadings(text){
+  const out=[]; let m; DAY_HEADING_RE.lastIndex=0;
+  while((m=DAY_HEADING_RE.exec(text||""))!==null) out.push({day:Number(m[1]),index:m.index+(m[0].startsWith("\n")?1:0)});
+  return out;
+}
+function lastDayNumber(text){ const h=dayHeadings(text); return h.length?Math.max(...h.map(x=>x.day)):0; }
+
+const INCOMPLETE_NOTES={
+  pt:(got,want)=>`\n\n> ⚠️ Este roteiro ficou incompleto (${got} de ${want} dias) mesmo após tentativas automáticas de continuação. Para viagens muito longas, divide em dois roteiros: um de A para B e outro de B para C.`,
+  en:(got,want)=>`\n\n> ⚠️ This itinerary is incomplete (${got} of ${want} days) even after automatic continuation attempts. For very long trips, split it into two itineraries: one from A to B and another from B to C.`,
+  es:(got,want)=>`\n\n> ⚠️ Este itinerario quedó incompleto (${got} de ${want} días) incluso tras intentos automáticos de continuación. Para viajes muy largos, divídelo en dos itinerarios: uno de A a B y otro de B a C.`,
+  fr:(got,want)=>`\n\n> ⚠️ Cet itinéraire est incomplet (${got} jours sur ${want}) malgré des tentatives automatiques de continuation. Pour les très longs voyages, divise-le en deux itinéraires : un de A à B et un autre de B à C.`,
+};
+
+async function completeItinerary(text,form,lang,onContinuation){
+  const want=Number(form.days||0);
+  if(!text||!want) return text;
+  let current=text;
+  for(let c=0;c<2;c++){
+    const got=lastDayNumber(current);
+    if(got>=want) return current;
+    // The last day present may itself be cut mid-sentence: drop it and
+    // regenerate from that day so the join is coherent.
+    const headings=dayHeadings(current);
+    const lastHeading=headings.filter(h=>h.day===got).pop();
+    const base=lastHeading?current.slice(0,lastHeading.index).trimEnd():current.trimEnd();
+    const fromDay=lastHeading?got:got+1;
+    if(fromDay>want) return current;
+    if(onContinuation)onContinuation(c+1,fromDay,want);
+    const origin=(form.origin&&form.origin.trim())||"";
+    const dayWord={pt:"Dia",en:"Day",es:"Día",fr:"Jour"}[lang]||"Dia";
+    const moto=form.transportMode==="moto";
+    const prompts={
+      pt:`Continua este roteiro de viagem${moto?" de moto (mota própria, estradas panorâmicas/de curvas, 250-350 km/dia, paragens e combustível a cada 90-120 min, dormidas com estacionamento seguro para a mota)":""} de ${origin} para ${form.destination}. A resposta anterior foi cortada. Escreve APENAS os dias ${fromDay} a ${want}, sem repetir dias anteriores e sem introdução. Cada dia começa onde o anterior terminou (continuidade geográfica, progressão até ao destino e regresso/loop à origem nos últimos dias se fizer sentido). Formato de cada dia: "## Dia X — [partida] → [chegada]", resumo conciso (máx. ~150 palavras/dia: troço/km, 2-3 destaques, onde comer/dormir em 1 linha). Termina com "💡 Dicas Gerais" (3-5 conselhos). Português europeu, nomes reais.\n\nContexto (fim do roteiro até agora):\n${base.slice(-1500)}`,
+      en:`Continue this ${moto?"motorcycle (own bike, scenic/twisty roads, 250-350 km/day, stops and fuel every 90-120 min, stays with secure bike parking) ":""}trip itinerary from ${origin} to ${form.destination}. The previous answer was cut off. Write ONLY days ${fromDay} to ${want}, no repetition of earlier days, no introduction. Each day starts where the previous ended (geographic continuity, progression to the destination and return/loop to origin in the final days if it makes sense). Format per day: "## Day X — [start] → [end]", concise summary (max ~150 words/day: leg/km, 2-3 highlights, eat/sleep in 1 line). End with "💡 General Tips" (3-5 tips). Real place names.\n\nContext (end of itinerary so far):\n${base.slice(-1500)}`,
+      es:`Continúa este itinerario${moto?" en moto (moto propia, carreteras panorámicas/de curvas, 250-350 km/día, paradas y combustible cada 90-120 min, alojamiento con aparcamiento seguro para la moto)":""} de ${origin} a ${form.destination}. La respuesta anterior se cortó. Escribe SOLO los días ${fromDay} a ${want}, sin repetir días anteriores y sin introducción. Cada día empieza donde terminó el anterior (continuidad geográfica, progresión al destino y regreso/bucle al origen al final si tiene sentido). Formato: "## Día X — [salida] → [llegada]", resumen conciso (máx. ~150 palabras/día). Termina con "💡 Consejos Generales". Nombres reales.\n\nContexto (final del itinerario hasta ahora):\n${base.slice(-1500)}`,
+      fr:`Continue cet itinéraire${moto?" moto (moto personnelle, routes panoramiques/sinueuses, 250-350 km/jour, pauses et carburant toutes les 90-120 min, hébergements avec stationnement moto sécurisé)":""} de ${origin} à ${form.destination}. La réponse précédente a été coupée. Écris UNIQUEMENT les jours ${fromDay} à ${want}, sans répéter les jours précédents ni introduction. Chaque jour commence où le précédent s'est terminé (continuité géographique, progression vers la destination et retour/boucle vers l'origine à la fin si pertinent). Format : "## Jour X — [départ] → [arrivée]", résumé concis (max ~150 mots/jour). Termine par "💡 Conseils Généraux". Noms réels.\n\nContexte (fin de l'itinéraire jusqu'ici) :\n${base.slice(-1500)}`,
+    };
+    let extra="";
+    try{
+      extra=await callClaudeRetry(prompts[lang]||prompts.pt,Math.min(3200,500+(want-fromDay+1)*260),form.transportMode);
+    }catch(e){ break; }
+    if(!extra||!extra.trim()) break;
+    // Strip any preamble before the first expected day heading.
+    const eh=dayHeadings(extra).filter(h=>h.day>=fromDay);
+    const clean=(eh.length?extra.slice(eh[0].index):extra).trim();
+    if(lastDayNumber(clean)<fromDay) break; // continuation brought no new days
+    current=(base?base+"\n\n":"")+clean;
+  }
+  const got=lastDayNumber(current);
+  if(got<want) current+=(INCOMPLETE_NOTES[lang]||INCOMPLETE_NOTES.pt)(got,want);
+  return current;
 }
 
 function buildItineraryPrompt(form,lang){
@@ -227,13 +304,27 @@ function buildItineraryPrompt(form,lang){
   const styleLabels=form.styles.map(id=>styles.find(s=>s.id===id)?.label||id).join(", ");
   const budgetLabel=budgets.find(b=>b.id===form.budget)?.label||form.budget;
   const paceLabel=paces.find(p=>p.id===form.pace)?.label||form.pace;
-  const ps={
-    pt:`Cria um roteiro de viagem detalhado para ${form.destination} com ${form.days} dias. Estilos: ${styleLabels}. Orçamento: ${budgetLabel}. Ritmo: ${paceLabel}.${form.notes?` Notas: ${form.notes}.`:""}${form.bestDates?` Época: ${form.bestDates}.`:""} Para cada dia usa "## Dia X — [tema]". Lista 3-5 actividades com horário, nome, descrição (1-2 linhas) e dica. No fim de cada dia sugere onde comer (3 refeições). Termina com "💡 Dicas Gerais" (3-5 conselhos). Português europeu, nomes reais.`,
-    en:`Create a detailed itinerary for ${form.destination} for ${form.days} days. Styles: ${styleLabels}. Budget: ${budgetLabel}. Pace: ${paceLabel}.${form.notes?` Notes: ${form.notes}.`:""}${form.bestDates?` Season: ${form.bestDates}.`:""} For each day use "## Day X — [theme]". List 3-5 activities with time, name, description (1-2 lines) and tip. End each day with meal suggestions. Close with "💡 General Tips" (3-5 tips). Use real place names.`,
-    es:`Crea un itinerario de viaje detallado para ${form.destination} de ${form.days} días. Estilos: ${styleLabels}. Presupuesto: ${budgetLabel}. Ritmo: ${paceLabel}.${form.notes?` Notas: ${form.notes}.`:""}${form.bestDates?` Época: ${form.bestDates}.`:""} Para cada día "## Día X — [tema]". 3-5 actividades con horario, nombre, descripción y consejo. Al final del día 3 comidas. Cierra con "💡 Consejos Generales". Nombres reales.`,
-    fr:`Crée un itinéraire de voyage détaillé pour ${form.destination} de ${form.days} jours. Styles: ${styleLabels}. Budget: ${budgetLabel}. Rythme: ${paceLabel}.${form.notes?` Notes: ${form.notes}.`:""}${form.bestDates?` Saison: ${form.bestDates}.`:""} Pour chaque jour "## Jour X — [thème]". 3-5 activités avec horaire, nom, description et conseil. Fin de journée: 3 repas. Terminer par "💡 Conseils Généraux". Noms réels.`,
+  const origin=(form.origin&&form.origin.trim())||"";
+  const routeRule={
+    pt:` REGRA OBRIGATÓRIA DE CONTINUIDADE: a viagem começa em ${origin||"local de origem indicado"} e o Dia 1 TEM de partir daí (título "## Dia 1 — ${origin||"[origem]"} → [primeira paragem]"). Nunca comeces o roteiro já no destino nem numa cidade intermédia (ex.: nada de começar em Milão numa viagem Guimarães→Stelvio), nunca assumas voo/teletransporte para perto do destino. Cada dia começa onde o anterior terminou, com progressão geográfica realista origem → destino e, havendo dias suficientes, regresso/loop até à origem nos últimos dias. Antes de responder, valida: Dia 1 parte da origem? Os dias encadeiam sem saltos? Se não, corrige.`,
+    en:` MANDATORY CONTINUITY RULE: the trip starts in ${origin||"the stated origin"} and Day 1 MUST depart from there (heading "## Day 1 — ${origin||"[origin]"} → [first stop]"). Never start the itinerary already at the destination or in an intermediate city (e.g. never start in Milan on a Guimarães→Stelvio trip), never assume a flight/teleport near the destination. Each day starts where the previous ended, with realistic geographic progression origin → destination and, if enough days, return/loop to origin in the final days. Before answering, validate: does Day 1 depart from origin? Do days chain without jumps? If not, fix it.`,
+    es:` REGLA OBLIGATORIA DE CONTINUIDAD: el viaje empieza en ${origin||"el origen indicado"} y el Día 1 DEBE partir de ahí (título "## Día 1 — ${origin||"[origen]"} → [primera parada]"). Nunca empieces ya en el destino ni en una ciudad intermedia (ej.: nada de empezar en Milán en un viaje Guimarães→Stelvio), nunca asumas vuelo/teletransporte cerca del destino. Cada día empieza donde terminó el anterior, progresión geográfica realista origen → destino y, si hay días suficientes, regreso/bucle al origen al final. Antes de responder valida: ¿Día 1 parte del origen? ¿Los días encadenan sin saltos? Si no, corrige.`,
+    fr:` RÈGLE OBLIGATOIRE DE CONTINUITÉ : le voyage commence à ${origin||"l'origine indiquée"} et le Jour 1 DOIT partir de là (titre "## Jour 1 — ${origin||"[origine]"} → [première étape]"). Ne commence jamais déjà à destination ni dans une ville intermédiaire (ex. : jamais Milan pour un voyage Guimarães→Stelvio), ne suppose jamais un vol/téléportation près de la destination. Chaque jour commence où le précédent s'est terminé, progression géographique réaliste origine → destination et, si assez de jours, retour/boucle vers l'origine à la fin. Avant de répondre, valide : Jour 1 part-il de l'origine ? Les jours s'enchaînent-ils sans saut ? Sinon, corrige.`,
   };
-  return ps[lang]||ps.pt;
+  const ps={
+    pt:`Cria um roteiro de viagem detalhado de ${origin} para ${form.destination} com ${form.days} dias, começando com a partida de ${origin} no Dia 1. Estilos: ${styleLabels}. Orçamento: ${budgetLabel}. Ritmo: ${paceLabel}.${form.notes?` Notas: ${form.notes}.`:""}${form.bestDates?` Época: ${form.bestDates}.`:""} Para cada dia usa "## Dia X — [local de partida do dia] → [local de chegada do dia]". Lista 3-5 actividades com horário, nome, descrição (1-2 linhas) e dica. No fim de cada dia sugere onde comer (3 refeições). Termina com "💡 Dicas Gerais" (3-5 conselhos). Português europeu, nomes reais.`,
+    en:`Create a detailed itinerary from ${origin} to ${form.destination} for ${form.days} days, starting with departure from ${origin} on Day 1. Styles: ${styleLabels}. Budget: ${budgetLabel}. Pace: ${paceLabel}.${form.notes?` Notes: ${form.notes}.`:""}${form.bestDates?` Season: ${form.bestDates}.`:""} For each day use "## Day X — [day start place] → [day end place]". List 3-5 activities with time, name, description (1-2 lines) and tip. End each day with meal suggestions. Close with "💡 General Tips" (3-5 tips). Use real place names.`,
+    es:`Crea un itinerario de viaje detallado de ${origin} a ${form.destination} de ${form.days} días, empezando con la salida de ${origin} el Día 1. Estilos: ${styleLabels}. Presupuesto: ${budgetLabel}. Ritmo: ${paceLabel}.${form.notes?` Notas: ${form.notes}.`:""}${form.bestDates?` Época: ${form.bestDates}.`:""} Para cada día "## Día X — [salida del día] → [llegada del día]". 3-5 actividades con horario, nombre, descripción y consejo. Al final del día 3 comidas. Cierra con "💡 Consejos Generales". Nombres reales.`,
+    fr:`Crée un itinéraire de voyage détaillé de ${origin} à ${form.destination} de ${form.days} jours, en commençant par le départ de ${origin} le Jour 1. Styles: ${styleLabels}. Budget: ${budgetLabel}. Rythme: ${paceLabel}.${form.notes?` Notes: ${form.notes}.`:""}${form.bestDates?` Saison: ${form.bestDates}.`:""} Pour chaque jour "## Jour X — [départ du jour] → [arrivée du jour]". 3-5 activités avec horaire, nom, description et conseil. Fin de journée: 3 repas. Terminer par "💡 Conseils Généraux". Noms réels.`,
+  };
+  const moto={
+    pt:` MODO MOTO (viagem de mota própria): o motard sai de mota de ${origin} no Dia 1 e conduz todo o percurso — proibido voar, alugar mota no destino ou começar perto do destino. Roteiro pensado para motards. Prioriza estradas panorâmicas e de curvas (estradas nacionais/regionais com nome/número reais), evita autoestradas salvo troços de ligação inevitáveis (assinala-os). Distância diária realista 250-350 km (menos em montanha), indica km e tempo de condução de cada dia e de cada troço. Paragens a cada 90-120 min (café, miradouro, combustível — indica onde abastecer). Refeições em sítios com estacionamento fácil/seguro para motas. Avisos de piso, gravilha, vento, altitude e clima típico da época. Termina com secção "🏍️ Dicas Moto" (bagagem, equipamento, documentos, manutenção rápida).`,
+    en:` MOTORCYCLE MODE (own bike): the rider leaves ${origin} on their own motorcycle on Day 1 and rides the whole way — no flying, no renting a bike at destination, no starting near the destination. A rider-focused itinerary. Prioritise scenic, twisty roads (real named/numbered secondary roads), avoid motorways except unavoidable link sections (flag them). Realistic daily distance 250-350 km (less in mountains); state km and riding time per day and leg. Stops every 90-120 min (coffee, viewpoint, fuel — say where to refuel). Meals where bike parking is easy/secure. Warn about road surface, gravel, wind, altitude and typical seasonal weather. End with a "🏍️ Rider Tips" section (luggage, gear, documents, quick maintenance).`,
+    es:` MODO MOTO (moto propia): el motero sale en su moto de ${origin} el Día 1 y conduce todo el recorrido — prohibido volar, alquilar moto en destino o empezar cerca del destino. Itinerario pensado para moteros. Prioriza carreteras panorámicas y de curvas (nacionales/regionales reales con nombre/número), evita autopistas salvo enlaces inevitables (señálalos). Distancia diaria realista 250-350 km (menos en montaña); indica km y tiempo de conducción por día y tramo. Paradas cada 90-120 min (café, mirador, combustible — indica dónde repostar). Comidas con aparcamiento fácil/seguro para motos. Avisos de firme, gravilla, viento, altitud y clima típico. Termina con "🏍️ Consejos Moto" (equipaje, equipo, documentos, mantenimiento rápido).`,
+    fr:` MODE MOTO (moto personnelle) : le motard part de ${origin} sur sa propre moto le Jour 1 et roule tout le trajet — interdit de voler, louer une moto à destination ou commencer près de la destination. Itinéraire pensé pour motards. Priorise les routes panoramiques et sinueuses (départementales/nationales réelles avec nom/numéro), évite les autoroutes sauf liaisons inévitables (signale-les). Distance quotidienne réaliste 250-350 km (moins en montagne) ; indique km et temps de conduite par jour et par tronçon. Pauses toutes les 90-120 min (café, point de vue, carburant — dis où faire le plein). Repas avec stationnement moto facile/sécurisé. Alertes revêtement, gravillons, vent, altitude et météo saisonnière. Termine par "🏍️ Conseils Moto" (bagages, équipement, documents, entretien rapide).`,
+  };
+  const longTrip=Number(form.days)>7?` VIAGEM LONGA (${form.days} dias): sê conciso — resumo por dia (tema, troço/km se aplicável, 2-3 destaques, onde dormir/comer em 1 linha), sem repetir detalhes; máximo ~180 palavras por dia.`:"";
+  return (ps[lang]||ps.pt)+(routeRule[lang]||routeRule.pt)+(form.transportMode==="moto"?(moto[lang]||moto.pt):"")+longTrip;
 }
 
 function buildTransportPrompt(form,lang){
@@ -241,7 +332,7 @@ function buildTransportPrompt(form,lang){
   const langNames={pt:'European Portuguese',en:'English',es:'Spanish',fr:'French'};
   const langName=langNames[lang]||'English';
   return `Travel expert. Reply ONLY with a compact JSON object. No markdown, no explanation, no newlines inside string values. All string values must be written in ${langName}.
-From: ${origin} | To: ${form.destination} | Days: ${form.days}
+From: ${origin} | To: ${form.destination} | Days: ${form.days}${form.transportMode==="moto"?" | MOTORCYCLE MODE: traveller rides their own motorcycle. Options must be riding routes (scenic/twisty vs faster), fuel+tolls cost, daily km 250-350, fuel stops every 90-120min; do NOT recommend flights. Local transport = bike parking, tolls, vignettes.":""}
 Use this exact JSON (keep all string values short, max 80 chars each, no line breaks in values):
 {"options":[{"mode":"Flight","icon":"✈️","duration":"10-14h","priceRange":"€400-900","frequency":"Daily","pros":"Only option","cons":"Long journey","bookingTips":"Book via TAP","recommended":true},{"mode":"Bus+Flight","icon":"🚌","duration":"12-16h","priceRange":"€350-700","frequency":"Daily","pros":"Cheaper","cons":"More stops","bookingTips":"FlixBus to Lisbon then fly","recommended":false}],"localTransport":{"description":"Getting around ${form.destination}","options":["Metro pass: ~$5/day","Uber available","Bike share"]}}
 Replace with accurate data for this specific route. Max 3 transport options. Keep every string value under 80 characters. Reply ONLY with JSON.`;
@@ -253,7 +344,7 @@ function buildAccomPrompt(form,lang){
   const langNames2={pt:'European Portuguese',en:'English',es:'Spanish',fr:'French'};
   const langName2=langNames2[lang]||'English';
   return `Travel expert. Reply ONLY with compact JSON. No markdown, no newlines inside string values, max 80 chars per string. All string values must be in ${langName2}.
-Destination: ${form.destination} | Days: ${form.days} | Budget: ${budgetLabel}
+Destination: ${form.destination} | Days: ${form.days} | Budget: ${budgetLabel}${form.transportMode==="moto"?" | MOTORCYCLE MODE: only biker-friendly lodging with secure/private motorcycle parking (state it in highlights), drying space for gear if possible, easy access avoiding steep cobbled old-town streets.":""}
 Use this structure:
 {"neighborhoods":[{"name":"Area Name","vibe":"Short vibe description","bestFor":"Type of traveller"}],"options":[{"type":"Hotel","icon":"🏨","name":"Real hotel name","neighborhood":"Area","pricePerNight":"€80-120","stars":3,"highlights":["Breakfast included","Central location"],"bookingTip":"Book on Booking.com","recommended":true},{"type":"Hostel","icon":"🛏️","name":"Real hostel name","neighborhood":"Area","pricePerNight":"€25-40","stars":null,"highlights":["Social vibe","Budget friendly"],"bookingTip":"Book on Hostelworld","recommended":false},{"type":"Apartment","icon":"🏠","name":"Airbnb-style apt","neighborhood":"Area","pricePerNight":"€60-90","stars":null,"highlights":["Kitchen","More space"],"bookingTip":"Search Airbnb","recommended":false}]}
 Use 2 neighborhoods and exactly 3 accommodation types with real names for ${form.destination}. Reply ONLY with JSON.`;
@@ -266,7 +357,7 @@ function buildBudgetPrompt(form,lang){
   const langNames3={pt:'European Portuguese',en:'English',es:'Spanish',fr:'French'};
   const langName3=langNames3[lang]||'English';
   return `Travel expert. Reply ONLY with compact JSON. No markdown, no newlines inside strings, max 60 chars per string value. All string values must be in ${langName3}.
-Trip: ${form.days} days in ${form.destination} from ${origin}, budget: ${budgetLabel}
+Trip: ${form.days} days in ${form.destination} from ${origin}, budget: ${budgetLabel}${form.transportMode==="moto"?" | MOTORCYCLE MODE: transport = fuel+tolls for own motorcycle (estimate total km), per-day categories include fuel; tips include luggage/gear and saving on tolls by scenic roads.":""}
 Return exactly this structure with real numbers:
 {"currency":"€","perDayBreakdown":[{"category":"Accommodation","icon":"🏨","lowPerDay":40,"highPerDay":100,"note":"Per room/night"},{"category":"Food","icon":"🍽️","lowPerDay":20,"highPerDay":60,"note":"3 meals+snacks"},{"category":"Local transport","icon":"🚇","lowPerDay":5,"highPerDay":15,"note":"Metro/uber"},{"category":"Activities","icon":"🎭","lowPerDay":10,"highPerDay":40,"note":"Museums/tours"},{"category":"Shopping","icon":"🛍️","lowPerDay":10,"highPerDay":30,"note":"Extras/souvenirs"}],"transport":{"icon":"✈️","description":"Return flights","low":300,"high":800,"note":"Per person"},"totalLow":0,"totalHigh":0,"tips":["Tip 1","Tip 2","Tip 3"]}
 Replace all numbers with accurate values for ${form.destination} at ${budgetLabel} level. Set totalLow=sum(lowPerDay)*${form.days}+transport.low and totalHigh=sum(highPerDay)*${form.days}+transport.high. Reply ONLY with JSON.`;
@@ -278,11 +369,41 @@ function renderInline(text,keyPrefix){
   const parts=String(text).split(/\*\*(.+?)\*\*/g);
   return parts.map((part,i)=>i%2===1?<strong key={keyPrefix+"-"+i} style={{color:"#0f2e2b"}}>{part}</strong>:part);
 }
-function renderMarkdown(text){
+function DayMapButtons({from,to}){
+  const dest=(to||"").trim(); if(!dest)return null;
+  const origin=(from||"").trim();
+  const gmaps=origin?`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(dest)}&travelmode=driving`
+                     :`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(dest)}`;
+  const waze=`https://waze.com/ul?q=${encodeURIComponent(dest)}&navigate=yes`;
+  const btn={display:"inline-flex",alignItems:"center",gap:"0.3rem",textDecoration:"none",fontSize:"0.76rem",fontWeight:700,borderRadius:"99px",padding:"0.4rem 0.8rem",background:"#fff",color:"#0e7c7b",border:"1.5px solid #99e5e3"};
+  return(
+    <div style={{display:"flex",gap:"0.45rem",flexWrap:"wrap",margin:"0.2rem 0 0.6rem"}}>
+      <a href={gmaps} target="_blank" rel="noopener noreferrer" style={btn}>🗺️ Google Maps</a>
+      <a href={waze} target="_blank" rel="noopener noreferrer" style={btn}>🧭 Waze</a>
+    </div>
+  );
+}
+function parseDayRoute(heading,ctx){
+  const clean=heading.replace(/\*\*/g,"").trim();
+  const m=clean.match(/(?:Dia|Day|Día|Jour)\s*\d+\s*[—:\-]\s*(.+)$/i);
+  const rest=m?m[1]:clean;
+  const parts=rest.split(/→|->|›/).map(x=>x.replace(/\(.*?\)/g,"").trim()).filter(Boolean);
+  if(parts.length>=2)return{from:parts[0],to:parts[parts.length-1]};
+  return{from:ctx?.origin||"",to:ctx?.destination||""};
+}
+function renderMarkdown(text,ctx){
   return String(text||"").split("\n").map((line,i)=>{
     if(line.startsWith("## ")||line.startsWith("### ")){
       const isH2=line.startsWith("## ");
-      return <h2 key={i} style={isH2?{color:"#0b3b39",fontSize:"1.02rem",fontWeight:800,marginTop:"1.3rem",marginBottom:"0.55rem",background:"linear-gradient(90deg,#e6f4f1,transparent)",borderLeft:"4px solid #0e9594",borderRadius:"8px",padding:"0.5rem 0.7rem"}:{color:"#0e7c7b",fontSize:"0.92rem",fontWeight:700,marginTop:"0.9rem",marginBottom:"0.25rem"}}>{renderInline(line.replace(/^#{2,3} /,""),i)}</h2>;
+      const heading=line.replace(/^#{2,3} /,"");
+      const isDay=/^(?:Dia|Day|Día|Jour)\s*\d+/i.test(heading.replace(/\*\*/g,"").trim());
+      const route=isDay?parseDayRoute(heading,ctx):null;
+      return(
+        <div key={i}>
+          <h2 style={isH2?{color:"#0b3b39",fontSize:"1.02rem",fontWeight:800,marginTop:"1.3rem",marginBottom:"0.55rem",background:"linear-gradient(90deg,#e6f4f1,transparent)",borderLeft:"4px solid #0e9594",borderRadius:"8px",padding:"0.5rem 0.7rem"}:{color:"#0e7c7b",fontSize:"0.92rem",fontWeight:700,marginTop:"0.9rem",marginBottom:"0.25rem"}}>{renderInline(heading,i)}</h2>
+          {route&&<DayMapButtons from={route.from} to={route.to}/>}
+        </div>
+      );
     }
     if(line.match(/^[-•*] /))return <li key={i} style={{marginBottom:"0.3rem",lineHeight:1.65,color:"#334155",fontSize:"0.9rem",marginLeft:"1.1rem"}}>{renderInline(line.replace(/^[-•*] /,""),i)}</li>;
     if(line.trim()==="")return <div key={i} style={{height:"0.3rem"}} />;
@@ -290,7 +411,75 @@ function renderMarkdown(text){
   });
 }
 
-function TransportTab({data,t}){
+function PartnerButtons({keys,t,label,destination,origin}){
+  const list=(keys||[]).filter(k=>PARTNERS[k]);
+  if(!list.length)return null;
+  return(
+    <div style={{display:"flex",gap:"0.45rem",flexWrap:"wrap",marginTop:"0.55rem"}}>
+      {list.map((k,i)=>(
+        <a key={k} href={partnerUrl(k,{destination,origin})} target="_blank" rel="sponsored noopener noreferrer"
+           style={{display:"inline-flex",alignItems:"center",gap:"0.3rem",textDecoration:"none",fontSize:"0.78rem",fontWeight:700,borderRadius:"99px",padding:"0.45rem 0.85rem",
+                   ...(i===0?{background:"linear-gradient(120deg,#0e7c7b,#0e9594)",color:"#fff",boxShadow:"0 3px 10px rgba(14,149,148,0.35)"}:{background:"#fff",color:"#0e7c7b",border:"1.5px solid #99e5e3"})}}>
+          {label} · {PARTNERS[k].name} →
+        </a>
+      ))}
+    </div>
+  );
+}
+function AffiliateNote({t}){
+  return <p style={{fontSize:"0.68rem",color:"#94a3b8",marginTop:"0.6rem"}}>{t.affiliateNote}</p>;
+}
+
+// Autocomplete de lugares — OpenStreetMap Nominatim (grátis, sem chave).
+// Texto livre continua válido; sugestões são opcionais.
+function PlaceInput({value,onChange,placeholder,autoFocus,onEnter,lang}){
+  const [sugs,setSugs]=useState([]);
+  const [open,setOpen]=useState(false);
+  const timer=useRef(null); const seq=useRef(0);
+  const search=(q)=>{
+    clearTimeout(timer.current);
+    if(q.trim().length<3){setSugs([]);setOpen(false);return;}
+    timer.current=setTimeout(async()=>{
+      const my=++seq.current;
+      try{
+        const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&accept-language=${lang||"pt"}&q=${encodeURIComponent(q)}`);
+        if(!r.ok)throw new Error(r.status);
+        const data=await r.json();
+        if(my!==seq.current)return;
+        const seen=new Set(); const list=[];
+        for(const d of data||[]){
+          const a=d.address||{};
+          const city=a.city||a.town||a.village||a.municipality||a.county||d.name;
+          const label=[city,a.state&&a.state!==city?a.state:null,a.country].filter(Boolean).join(", ");
+          if(label&&!seen.has(label)){seen.add(label);list.push(label);}
+        }
+        setSugs(list.slice(0,6)); setOpen(list.length>0);
+      }catch{ if(my===seq.current){setSugs([]);setOpen(false);} }
+    },350);
+  };
+  return(
+    <div style={{position:"relative"}}>
+      <input autoFocus={autoFocus} value={value} placeholder={placeholder} autoComplete="off"
+        onChange={e=>{onChange(e.target.value);search(e.target.value);}}
+        onFocus={e=>{e.target.style.borderColor="#0e9594";if(sugs.length)setOpen(true);}}
+        onBlur={e=>{e.target.style.borderColor="#e5e7eb";setTimeout(()=>setOpen(false),180);}}
+        onKeyDown={e=>{if(e.key==="Enter"){setOpen(false);onEnter&&onEnter();}if(e.key==="Escape")setOpen(false);}}
+        style={{width:"100%",padding:"0.82rem 1rem",borderRadius:"12px",border:"2px solid #e5e7eb",fontSize:"1rem",outline:"none",boxSizing:"border-box"}} />
+      {open&&sugs.length>0&&(
+        <div style={{position:"absolute",top:"calc(100% + 6px)",left:0,right:0,background:"#fff",border:"1.5px solid #e5e7eb",borderRadius:"12px",boxShadow:"0 12px 32px rgba(0,0,0,0.14)",zIndex:30,overflow:"hidden"}}>
+          {sugs.map((label,i)=>(
+            <button key={i} type="button" onMouseDown={e=>{e.preventDefault();onChange(label);setOpen(false);setSugs([]);}}
+              style={{display:"block",width:"100%",textAlign:"left",background:"#fff",border:"none",borderTop:i?"1px solid #f1f5f9":"none",padding:"0.7rem 1rem",fontSize:"0.92rem",color:"#1a1a2e",cursor:"pointer"}}>
+              📍 {label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TransportTab({data,t,destination,origin}){
   if(!data)return null;
 
   return(
@@ -317,9 +506,11 @@ function TransportTab({data,t}){
               </div>
             </div>
             <div style={{fontSize:"0.75rem",color:"#374151",background:"#f8fafc",borderRadius:"8px",padding:"0.4rem 0.7rem"}}>💡 {opt.bookingTips}</div>
+            <PartnerButtons keys={transportPartners(opt)} t={t} label={t.bookNow} destination={destination} origin={origin}/>
           </div>
         ))}
       </div>
+      <AffiliateNote t={t}/>
       {data.localTransport&&(
         <div style={{background:"#eff6ff",borderRadius:"12px",padding:"0.9rem 1rem",border:"1.5px solid #bfdbfe"}}>
           <div style={{fontWeight:700,fontSize:"0.88rem",color:"#1e40af",marginBottom:"0.5rem"}}>🚇 {data.localTransport.description}</div>
@@ -330,7 +521,7 @@ function TransportTab({data,t}){
   );
 }
 
-function AccomTab({data,t}){
+function AccomTab({data,t,destination}){
   if(!data)return null;
   return(
     <div>
@@ -366,9 +557,11 @@ function AccomTab({data,t}){
               {(opt.highlights||[]).map((h,j)=><span key={j} style={{background:"#f1f5f9",borderRadius:"99px",padding:"2px 8px",fontSize:"0.7rem",color:"#374151"}}>✓ {h}</span>)}
             </div>
             <div style={{fontSize:"0.74rem",color:"#374151",background:"#f8fafc",borderRadius:"8px",padding:"0.35rem 0.65rem"}}>💡 {opt.bookingTip}</div>
+            <PartnerButtons keys={lodgingPartners(opt)} t={t} label={t.seePrices} destination={opt.name?`${opt.name} ${destination||""}`.trim():destination}/>
           </div>
         ))}
       </div>
+      <AffiliateNote t={t}/>
     </div>
   );
 }
@@ -450,13 +643,23 @@ function Disclaimer({t}){
   return <p style={{fontSize:"0.72rem",lineHeight:1.55,color:"#64748b",background:"#fffbeb",border:"1px solid #fde68a",borderRadius:"10px",padding:"0.55rem 0.75rem",marginTop:"1rem"}}>{t.disclaimer}</p>;
 }
 
+function MotoViatoriumCard({t}){
+  return(
+    <a href="https://www.youtube.com/@Motoviatorium" target="_blank" rel="noopener noreferrer" style={{display:"block",textDecoration:"none",marginTop:"1rem",background:"linear-gradient(120deg,#1a1207,#3a2408)",border:"1px solid #f59e0b",borderRadius:"14px",padding:"0.9rem 1.05rem",color:"#fff"}}>
+      <div style={{fontWeight:800,fontSize:"0.95rem"}}>{t.motoCardTitle}</div>
+      <div style={{fontSize:"0.8rem",opacity:0.85,margin:"0.25rem 0 0.45rem",lineHeight:1.5}}>{t.motoCardDesc}</div>
+      <span style={{fontSize:"0.82rem",fontWeight:700,color:"#fbbf24"}}>{t.motoCardLink}</span>
+    </a>
+  );
+}
+
 // ─── Main App ─────────────────────────────────────────────────────────────────
 export default function App(){
   const [lang,setLang]=useState("pt");
   const [tab,setTab]=useState("new");
   const [step,setStep]=useState(0);
   const [mode,setMode]=useState("");
-  const [form,setForm]=useState({destination:"",origin:"",days:0,styles:[],budget:"",pace:"",notes:"",bestDates:"",travelMonth:""});
+  const [form,setForm]=useState({destination:"",origin:"",days:0,styles:[],budget:"",pace:"",notes:"",bestDates:"",travelMonth:"",transportMode:"geral"});
     const [itinerary,setItinerary]=useState("");
   const [transportData,setTransportData]=useState(null);
   const [accomData,setAccomData]=useState(null);
@@ -473,6 +676,7 @@ export default function App(){
   const [travelMonth,setTravelMonth]=useState([]);
   const [sections,setSections]=useState({itinerary:true,transport:true,accom:true,budget:true});
   const [loadingMsg,setLoadingMsg]=useState("");
+  const [genAttempt,setGenAttempt]=useState(0);
   const [destSuggestions,setDestSuggestions]=useState([]);
   const [destSugLoading,setDestSugLoading]=useState(false);
   const [datesLoading,setDatesLoading]=useState(false);
@@ -505,7 +709,7 @@ export default function App(){
     }catch{} };
 
   const saveItinerary=async(payload)=>{
-    const entry={id:Date.now(),destination:form.destination,origin:form.origin,days:form.days,styles:form.styles,budget:form.budget,pace:form.pace,notes:form.notes,lang,date:new Date().toLocaleDateString(),text:payload.text||"",transport:payload.transport||null,accom:payload.accom||null,budgetData:payload.budgetData||null};
+    const entry={id:Date.now(),transportMode:form.transportMode||"geral",destination:form.destination,origin:form.origin,days:form.days,styles:form.styles,budget:form.budget,pace:form.pace,notes:form.notes,lang,date:new Date().toLocaleDateString(),text:payload.text||"",transport:payload.transport||null,accom:payload.accom||null,budgetData:payload.budgetData||null};
     setSaved(prev=>{const updated=[entry,...prev].slice(0,10);persistSaved(updated);return updated;});
   };
   const deleteSaved=async(id)=>{const updated=saved.filter(s=>s.id!==id);setSaved(updated);if(viewingSaved?.id===id)setViewingSaved(null);await persistSaved(updated);};
@@ -514,7 +718,7 @@ export default function App(){
     if(step===0)return mode!=="";
     if(step===1)return form.destination.trim().length>1;
     if(step===2)return true; // origin is optional
-    if(step===3)return form.days>=1&&form.days<=30;
+    if(step===3)return form.days>=1&&form.days<=20;
     if(step===4)return form.styles.length>0;
     if(step===5)return form.budget!=="";
     if(step===6)return form.pace!=="";
@@ -598,7 +802,7 @@ export default function App(){
     const formWithMonths={...form,travelMonths:travelMonth};
     const origForm=form;
     // Temporarily use formWithMonths in prompts by shadowing form
-    setLoading(true);setError("");setItinerary("");
+    setLoading(true);setError("");setItinerary("");setGenAttempt(0);
     setTransportData(null);setAccomData(null);setBudgetData(null);
     setResultTab("itinerary");
     setLoadingExtra({transport:false,accom:false,budget:false});
@@ -607,13 +811,21 @@ export default function App(){
     const msgs=LOADING_MSGS[lang]||LOADING_MSGS.pt;
     let msgIdx=0;
     setLoadingMsg(msgs[0]);
-    const msgInterval=setInterval(()=>{msgIdx=(msgIdx+1)%msgs.length;setLoadingMsg(msgs[msgIdx]);},2200);
+    const msgInterval=setInterval(()=>{msgIdx=(msgIdx+1)%msgs.length;setLoadingMsg(prev=>prev.startsWith("🌍")?prev:msgs[msgIdx]);},2200);
 
     try{
       // 1. Itinerary
       let itineraryText="";
       if(sections.itinerary){
-        itineraryText=await callClaude(buildItineraryPrompt(form,lang),Math.min(6000,600+Number(form.days||3)*450));
+        itineraryText=await callClaudeRetry(buildItineraryPrompt(form,lang),Math.min(4200,500+Number(form.days||3)*(Number(form.days||3)>7?230:450)),form.transportMode,(attempt)=>{
+          setGenAttempt(attempt);
+          if(attempt>1||Number(form.days)>7)setLoadingMsg(RETRY_MSGS[lang]||RETRY_MSGS.pt);
+        });
+        // Truncation guard: if the last day present < requested days,
+        // auto-continue (up to 2 continuations) while showing aguard message.
+        itineraryText=await completeItinerary(itineraryText,form,lang,()=>{
+          setLoadingMsg(RETRY_MSGS[lang]||RETRY_MSGS.pt);
+        });
         setItinerary(itineraryText);
       }
       clearInterval(msgInterval);setLoadingMsg("");
@@ -624,9 +836,9 @@ export default function App(){
 
       // 2-4. Selected extras with 2s gap
       const extras=[
-        sections.transport&&{key:"transport",fn:()=>callClaude(buildTransportPrompt({...form,travelMonths:travelMonth},lang),1200),set:setTransportData},
-        sections.accom&&{key:"accom",fn:()=>callClaude(buildAccomPrompt({...form,travelMonths:travelMonth},lang),1200),set:setAccomData},
-        sections.budget&&{key:"budget",fn:()=>callClaude(buildBudgetPrompt({...form,travelMonths:travelMonth},lang),1200),set:setBudgetData},
+        sections.transport&&{key:"transport",fn:()=>callClaudeRetry(buildTransportPrompt({...form,travelMonths:travelMonth},lang),1200,form.transportMode),set:setTransportData},
+        sections.accom&&{key:"accom",fn:()=>callClaudeRetry(buildAccomPrompt({...form,travelMonths:travelMonth},lang),1200,form.transportMode),set:setAccomData},
+        sections.budget&&{key:"budget",fn:()=>callClaudeRetry(buildBudgetPrompt({...form,travelMonths:travelMonth},lang),1200,form.transportMode),set:setBudgetData},
       ].filter(Boolean);
 
       const collected={};
@@ -654,21 +866,21 @@ export default function App(){
 
   const retryTransport=()=>{
     setTransportData(null);setLoadingExtra(e=>({...e,transport:true}));
-    callClaude(buildTransportPrompt({...form,travelMonths:travelMonth},lang),1200)
+    callClaude(buildTransportPrompt({...form,travelMonths:travelMonth},lang),1200,form.transportMode)
       .then(raw=>{const p=safeParseJSON(raw);setTransportData(p||null);})
       .catch(e=>setTransportData({_error:e.message}))
       .finally(()=>setLoadingExtra(e=>({...e,transport:false})));
   };
   const retryAccom=()=>{
     setAccomData(null);setLoadingExtra(e=>({...e,accom:true}));
-    callClaude(buildAccomPrompt({...form,travelMonths:travelMonth},lang),1200)
+    callClaude(buildAccomPrompt({...form,travelMonths:travelMonth},lang),1200,form.transportMode)
       .then(raw=>{const p=safeParseJSON(raw);setAccomData(p||null);})
       .catch(e=>setAccomData({_error:e.message}))
       .finally(()=>setLoadingExtra(e=>({...e,accom:false})));
   };
   const retryBudget=()=>{
     setBudgetData(null);setLoadingExtra(e=>({...e,budget:true}));
-    callClaude(buildBudgetPrompt({...form,travelMonths:travelMonth},lang),1200)
+    callClaude(buildBudgetPrompt({...form,travelMonths:travelMonth},lang),1200,form.transportMode)
       .then(raw=>{const p=safeParseJSON(raw);setBudgetData(p||null);})
       .catch(e=>setBudgetData({_error:e.message}))
       .finally(()=>setLoadingExtra(e=>({...e,budget:false})));
@@ -676,7 +888,7 @@ export default function App(){
 
   const reset=()=>{
     setStep(0);setMode("");
-    setForm({destination:"",origin:"",days:0,styles:[],budget:"",pace:"",notes:"",bestDates:""});
+    setForm({destination:"",origin:"",days:0,styles:[],budget:"",pace:"",notes:"",bestDates:"",transportMode:"geral"});
     setTravelMonth([]);setSections({itinerary:true,transport:true,accom:true,budget:true});setLoadingMsg("");
     setItinerary("");setTransportData(null);setAccomData(null);setBudgetData(null);
     setError("");setDestQuery("");setDestSuggestions([]);setDatesText("");setResultTab("itinerary");
@@ -751,7 +963,7 @@ export default function App(){
                   {saved.map(s=>(
                     <div key={s.id} style={{border:"1.5px solid #e5e7eb",borderRadius:"12px",padding:"0.8rem 1rem",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
                       <div>
-                        <div style={{fontWeight:600,fontSize:"0.92rem",color:navy}}>📍 {s.destination}</div>
+                        <div style={{fontWeight:600,fontSize:"0.92rem",color:navy}}>{s.transportMode==="moto"?"🏍️ ":"📍 "}{s.destination}</div>
                         <div style={{fontSize:"0.76rem",color:"#6b7280",marginTop:"0.15rem"}}>{s.days} {s.days===1?T[s.lang]?.day:T[s.lang]?.days2} · {s.date} · {LANGS[s.lang]?.flag}</div>
                       </div>
                       <div style={{display:"flex",gap:"5px"}}>
@@ -779,10 +991,11 @@ export default function App(){
                 <button onClick={()=>shareText(viewingSaved.text,viewingSaved.destination)} style={{...btnGhost,fontSize:"0.78rem"}}>{copyState==="shared"?t.shareOk:t.share}</button>
               </div>
               <div style={{maxHeight:"56vh",overflowY:"auto",paddingRight:"2px"}}>
-                {viewingSaved.text?renderMarkdown(viewingSaved.text):null}
-                {viewingSaved.transport&&<><h3 style={{color:navy,margin:"1.2rem 0 0.6rem",fontSize:"0.95rem"}}>{t.tabTransport}</h3><TransportTab data={viewingSaved.transport} t={t}/></>}
-                {viewingSaved.accom&&<><h3 style={{color:navy,margin:"1.2rem 0 0.6rem",fontSize:"0.95rem"}}>{t.tabAccom}</h3><AccomTab data={viewingSaved.accom} t={t}/></>}
+                {viewingSaved.text?renderMarkdown(viewingSaved.text,{origin:viewingSaved.origin,destination:viewingSaved.destination}):null}
+                {viewingSaved.transport&&<><h3 style={{color:navy,margin:"1.2rem 0 0.6rem",fontSize:"0.95rem"}}>{t.tabTransport}</h3><TransportTab data={viewingSaved.transport} t={t} destination={viewingSaved.destination} origin={viewingSaved.origin}/></>}
+                {viewingSaved.accom&&<><h3 style={{color:navy,margin:"1.2rem 0 0.6rem",fontSize:"0.95rem"}}>{t.tabAccom}</h3><AccomTab data={viewingSaved.accom} t={t} destination={viewingSaved.destination}/></>}
                 {viewingSaved.budgetData&&<><h3 style={{color:navy,margin:"1.2rem 0 0.6rem",fontSize:"0.95rem"}}>{t.tabBudget}</h3><BudgetTab data={viewingSaved.budgetData} t={t} days={viewingSaved.days}/></>}
+                {viewingSaved.transportMode==="moto"&&<MotoViatoriumCard t={T[viewingSaved.lang]||t}/>}
                 <Disclaimer t={T[viewingSaved.lang]||t}/>
               </div>
             </div>
@@ -800,6 +1013,16 @@ export default function App(){
                     <div style={{display:"flex",flexWrap:"wrap",gap:"5px",marginTop:"0.8rem"}}>
                       {[t.tabItinerary,t.tabTransport,t.tabAccom,t.tabBudget].map((c,i)=><span key={i} style={{background:"#e6f4f1",color:"#0b3b39",borderRadius:"99px",padding:"3px 10px",fontSize:"0.72rem",fontWeight:600}}>{c}</span>)}
                     </div>
+                  </div>
+                  <p style={{fontSize:"0.8rem",fontWeight:700,color:"#6b7280",marginBottom:"0.45rem"}}>🧭 {t.travelMode}</p>
+                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.55rem",marginBottom:"1.15rem"}} role="radiogroup" aria-label={t.travelMode}>
+                    {[{id:"geral",label:t.modeGeneral,desc:t.modeGeneralDesc},{id:"moto",label:t.modeMoto,desc:t.modeMotoDesc}].map(m=>{
+                      const sel=form.transportMode===m.id;
+                      return <button key={m.id} role="radio" aria-checked={sel} onClick={()=>setForm(f=>({...f,transportMode:m.id}))} style={{...optionCard(sel),padding:"0.9rem 1rem",borderColor:sel?(m.id==="moto"?"#f59e0b":green):"#e5e7eb",background:sel?(m.id==="moto"?"#fffbeb":"#e6f4f1"):"#fff"}}>
+                        <div style={{fontWeight:800,fontSize:"1rem",color:navy}}>{m.label}</div>
+                        <div style={{fontSize:"0.74rem",color:"#6b7280",marginTop:"2px",lineHeight:1.45}}>{m.desc}</div>
+                      </button>;
+                    })}
                   </div>
                   <h2 style={{fontWeight:700,fontSize:"1.05rem",color:navy,marginBottom:"0.9rem"}}>{t.modeTitle}</h2>
 
@@ -848,9 +1071,7 @@ export default function App(){
                 <div>
                   <h2 style={{fontWeight:700,fontSize:"1.2rem",color:navy,marginBottom:"0.25rem"}}>{t.dest}</h2>
                   <p style={{color:"#6b7280",fontSize:"0.85rem",marginBottom:"1rem"}}>{t.destSub}</p>
-                  <input autoFocus value={form.destination} onChange={e=>setForm(f=>({...f,destination:e.target.value}))} onKeyDown={e=>e.key==="Enter"&&canNext()&&setStep(2)} placeholder={t.destPlaceholder}
-                    style={{width:"100%",padding:"0.82rem 1rem",borderRadius:"12px",border:"2px solid #e5e7eb",fontSize:"1rem",outline:"none",boxSizing:"border-box"}}
-                    onFocus={e=>e.target.style.borderColor=green} onBlur={e=>e.target.style.borderColor="#e5e7eb"} />
+                  <PlaceInput autoFocus value={form.destination} onChange={v=>setForm(f=>({...f,destination:v}))} onEnter={()=>canNext()&&setStep(2)} placeholder={t.destPlaceholder} lang={lang} />
                   {form.destination.trim().length>1&&(
                     <div style={{marginTop:"1rem"}}>
                       <button onClick={fetchBestDates} disabled={datesLoading} style={{...btnGhost,fontSize:"0.82rem",display:"flex",alignItems:"center",gap:"0.4rem",opacity:datesLoading?0.6:1}}>
@@ -906,9 +1127,7 @@ export default function App(){
                 <div>
                   <h2 style={{fontWeight:700,fontSize:"1.2rem",color:navy,marginBottom:"0.25rem"}}>{t.origin}</h2>
                   <p style={{color:"#6b7280",fontSize:"0.85rem",marginBottom:"1rem"}}>{t.originSub}</p>
-                  <input autoFocus value={form.origin} onChange={e=>setForm(f=>({...f,origin:e.target.value}))} onKeyDown={e=>e.key==="Enter"&&setStep(3)} placeholder={t.originPlaceholder}
-                    style={{width:"100%",padding:"0.82rem 1rem",borderRadius:"12px",border:"2px solid #e5e7eb",fontSize:"1rem",outline:"none",boxSizing:"border-box"}}
-                    onFocus={e=>e.target.style.borderColor=green} onBlur={e=>e.target.style.borderColor="#e5e7eb"} />
+                  <PlaceInput autoFocus value={form.origin} onChange={v=>setForm(f=>({...f,origin:v}))} onEnter={()=>setStep(3)} placeholder={t.originPlaceholder} lang={lang} />
                   <p style={{fontSize:"0.78rem",color:"#9ca3af",marginTop:"0.5rem"}}>💡 Necessário para sugerir transportes e estimar custos de viagem</p>
                 </div>
               )}
@@ -921,7 +1140,7 @@ export default function App(){
                   <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:"1.2rem"}}>
                     <button onClick={()=>setForm(f=>({...f,days:Math.max(1,f.days-1)}))} style={{width:"44px",height:"44px",borderRadius:"50%",border:"2px solid #e5e7eb",background:"#f9fafb",fontSize:"1.3rem",cursor:"pointer"}}>−</button>
                     <span style={{fontSize:"3rem",fontWeight:800,color:navy,minWidth:"70px",textAlign:"center"}}>{form.days||0}</span>
-                    <button onClick={()=>setForm(f=>({...f,days:Math.min(30,f.days+1)}))} style={{width:"44px",height:"44px",borderRadius:"50%",border:`2px solid ${green}`,background:"#e6f4f1",fontSize:"1.3rem",cursor:"pointer",color:green}}>+</button>
+                    <button onClick={()=>setForm(f=>({...f,days:Math.min(20,f.days+1)}))} style={{width:"44px",height:"44px",borderRadius:"50%",border:`2px solid ${green}`,background:"#e6f4f1",fontSize:"1.3rem",cursor:"pointer",color:green}}>+</button>
                   </div>
                   <p style={{textAlign:"center",color:"#9ca3af",fontSize:"0.82rem",marginTop:"0.7rem"}}>{form.days===1?`1 ${t.day}`:`${form.days||0} ${t.days2}`}</p>
                 </div>
@@ -1010,6 +1229,7 @@ export default function App(){
                     {[
                       [t.labels.dest,form.destination],
                       form.origin&&[t.labels.origin,form.origin],
+                      [t.labels.transportMode,form.transportMode==="moto"?t.modeMoto:t.modeGeneral],
                       [t.labels.dur,`${form.days} ${form.days===1?t.day:t.days2}`],
                       [t.labels.style,form.styles.map(id=>tStyles.find(s=>s.id===id)?.label).filter(Boolean).join(" · ")],
                       [t.labels.budget,tBudgets.find(b=>b.id===form.budget)?.label],
@@ -1027,7 +1247,7 @@ export default function App(){
                   {error&&<p style={{color:"#dc2626",fontSize:"0.82rem",marginBottom:"0.9rem",background:"#fef2f2",padding:"0.6rem 0.9rem",borderRadius:"8px"}}>{error}</p>}
                   <button onClick={generateAll} disabled={loading} style={{...btnPrimary(loading),width:"100%",display:"flex",alignItems:"center",justifyContent:"center",gap:"0.5rem",padding:"0.9rem",minHeight:"52px"}}>
                     {loading
-                      ?<><span style={{display:"inline-block",width:"14px",height:"14px",border:"2px solid rgba(255,255,255,0.3)",borderTopColor:"#fff",borderRadius:"50%",animation:"spin 0.7s linear infinite",flexShrink:0}} /><span style={{fontSize:"0.88rem"}}>{loadingMsg||t.generating}</span></>
+                      ?<><span style={{display:"inline-block",width:"14px",height:"14px",border:"2px solid rgba(255,255,255,0.3)",borderTopColor:"#fff",borderRadius:"50%",animation:"spin 0.7s linear infinite",flexShrink:0}} /><span style={{fontSize:"0.88rem"}}>{loadingMsg||t.generating}{genAttempt>1?` (${genAttempt}/3)`:""}</span></>
                       :t.generate}
                   </button>
                 </div>
@@ -1041,7 +1261,7 @@ export default function App(){
                     <div>
                       <h2 style={{fontWeight:700,fontSize:"0.98rem",color:navy,margin:0}}>📍 {form.destination}</h2>
                       <p style={{color:"#6b7280",fontSize:"0.76rem",margin:"0.15rem 0 0"}}>
-                        {form.days} {form.days===1?t.day:t.days2}{form.origin?` · desde ${form.origin}`:""} · {form.styles.map(id=>tStyles.find(s=>s.id===id)?.label?.split(" ")[0]).join(" ")}
+                        {form.transportMode==="moto"?`${t.motoBadge} · `:""}{form.days} {form.days===1?t.day:t.days2}{form.origin?` · desde ${form.origin}`:""} · {form.styles.map(id=>tStyles.find(s=>s.id===id)?.label?.split(" ")[0]).join(" ")}
                       </p>
                     </div>
                     <button onClick={reset} style={btnGhost}>{t.newTrip}</button>
@@ -1065,7 +1285,9 @@ export default function App(){
                           <button onClick={()=>copyText(itinerary)} style={{...btnGhost,fontSize:"0.78rem"}}>{copyState==="copied"?t.copied:t.copy}</button>
                           <button onClick={()=>shareText(itinerary,form.destination)} style={{...btnGhost,fontSize:"0.78rem"}}>{copyState==="shared"?t.shareOk:t.share}</button>
                         </div>
-                        {renderMarkdown(itinerary)}
+                        {renderMarkdown(itinerary,{origin:form.origin,destination:form.destination})}
+                        <PartnerButtons keys={["getYourGuide"]} t={t} label={t.activitiesBtn} destination={form.destination}/>
+                        <AffiliateNote t={t}/>
                       </div>
                     )}
                     {/* Transport tab */}
@@ -1074,7 +1296,7 @@ export default function App(){
                         ?<div style={{textAlign:"center",padding:"2rem 0",color:"#9ca3af",fontSize:"0.88rem"}}><span style={{display:"inline-block",width:"20px",height:"20px",border:"2px solid #e5e7eb",borderTopColor:green,borderRadius:"50%",animation:"spin 0.7s linear infinite",marginBottom:"0.5rem"}} /><br/>{t.loadingTransport}</div>
                         
                         :!transportData?<div style={{textAlign:"center",padding:"2rem 0"}}><p style={{color:"#9ca3af",fontSize:"0.85rem",marginBottom:"0.8rem"}}>⚠️ Não foi possível carregar.</p><button onClick={retryTransport} style={{padding:"0.5rem 1.2rem",borderRadius:"8px",border:"1.5px solid #e5e7eb",background:"#fff",fontSize:"0.82rem",cursor:"pointer",fontWeight:600}}>🔄 Tentar novamente</button></div>
-                        :<TransportTab data={transportData} t={t} />
+                        :<TransportTab data={transportData} t={t} destination={form.destination} origin={form.origin} />
                     )}
                     {/* Accommodation tab */}
                     {resultTab==="accom"&&(
@@ -1082,7 +1304,7 @@ export default function App(){
                         ?<div style={{textAlign:"center",padding:"2rem 0",color:"#9ca3af",fontSize:"0.88rem"}}><span style={{display:"inline-block",width:"20px",height:"20px",border:"2px solid #e5e7eb",borderTopColor:green,borderRadius:"50%",animation:"spin 0.7s linear infinite",marginBottom:"0.5rem"}} /><br/>{t.loadingAccom}</div>
                         
                         :!accomData?<div style={{textAlign:"center",padding:"2rem 0"}}><p style={{color:"#9ca3af",fontSize:"0.85rem",marginBottom:"0.8rem"}}>⚠️ Não foi possível carregar.</p><button onClick={retryAccom} style={{padding:"0.5rem 1.2rem",borderRadius:"8px",border:"1.5px solid #e5e7eb",background:"#fff",fontSize:"0.82rem",cursor:"pointer",fontWeight:600}}>🔄 Tentar novamente</button></div>
-                        :<AccomTab data={accomData} t={t} />
+                        :<AccomTab data={accomData} t={t} destination={form.destination} />
                     )}
                     {/* Budget tab */}
                     {resultTab==="budget"&&(
@@ -1095,6 +1317,7 @@ export default function App(){
                 </div>
               )}
 
+              {step===8&&form.transportMode==="moto"&&<MotoViatoriumCard t={t}/>}
               {step===8&&<Disclaimer t={t}/>}
               {/* Navigation */}
               {step>0&&step<7&&!(step===1&&mode==="suggest")&&(
@@ -1126,6 +1349,9 @@ export default function App(){
               )}
             </>
           )}
+          <p style={{textAlign:"center",margin:"1.2rem 0 0",fontSize:"0.74rem"}}>
+            <a href="https://www.youtube.com/@Motoviatorium" target="_blank" rel="noopener noreferrer" style={{color:"#94a3b8",textDecoration:"none"}}>{t.footerMoto}</a>
+          </p>
         </div>
       </div>
     </div>
