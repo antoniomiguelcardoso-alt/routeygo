@@ -587,7 +587,7 @@ export default function App(){
     try{
       // 1. Itinerary
       if(sections.itinerary){
-        const text=await callClaude(buildItineraryPrompt(form,lang),1000);
+        const text=await callClaude(buildItineraryPrompt(form,lang),Math.min(6000,600+Number(form.days||3)*450));
         setItinerary(text);
         await saveItinerary(text);
       }
